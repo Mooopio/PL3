@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>F# Section 6: fold, map, filter, pipeline, files</title>
+<meta name="claude:search" content="Exam preparation site for a functional programming course (PL-3, Section 6) in F#. Covers fold, map, filter, the pipeline operator and file I/O, with explanations, summary, 22 MCQs, written questions and a one-page revision sheet. Light and dark mode.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#1c2420;--mute:#5b6660;--line:#dfe4dd;--acc:#17607f;--accbg:#e2f0f5;--hi:#fff1b8;--ok:#1f7a45;--okbg:#e1f4e8;--bad:#b3261e;--badbg:#fbe4e2;--code:#eef1ec;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--card:#1b2320;--ink:#e6ece8;--mute:#9aa8a0;--line:#2c3732;--acc:#6cc1e0;--accbg:#173340;--hi:#5a4b10;--ok:#6fd49a;--okbg:#16392a;--bad:#ff8a80;--badbg:#472220;--code:#222c28;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121816;--card:#1b2320;--ink:#e6ece8;--mute:#9aa8a0;--line:#2c3732;--acc:#6cc1e0;--accbg:#173340;--hi:#5a4b10;--ok:#6fd49a;--okbg:#16392a;--bad:#ff8a80;--badbg:#472220;--code:#222c28;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Georgia,"Iowan Old Style",serif}
+h1,h2,h3,button,.tab,summary{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+header{padding:28px 20px 8px;max-width:860px;margin:0 auto;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 4px}
+.sub{color:var(--mute);margin:0;font-size:.95rem}
+#theme{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:.9rem}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding:10px 20px;max-width:860px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;font-size:.9rem}
+.tab[aria-selected="true"]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+main{max-width:860px;margin:0 auto;padding:16px 20px 60px}
+section{display:none}section.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){section.on{animation:none}}
+h2{font-size:1.35rem;margin:22px 0 8px}h3{font-size:1.05rem;margin:18px 0 6px}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:0 16px}
+summary{cursor:pointer;padding:12px 0;font-weight:700;list-style:none}
+summary::before{content:"+";display:inline-block;width:1.2em;color:var(--acc)}
+details[open]>summary::before{content:"\2212"}
+details>div{padding-bottom:12px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;font:14px/1.5 Consolas,Menlo,monospace;margin:8px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font:.88em Consolas,Menlo,monospace}pre code{padding:0;background:none}
+mark{background:var(--hi);color:inherit;padding:0 3px;border-radius:3px}
+.box{border-left:4px solid var(--acc);background:var(--accbg);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0}
+.trap{border-left-color:var(--bad);background:var(--badbg)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.95rem;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--accbg)}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.q p{margin:0 0 8px;font-weight:600}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:9px 12px;border-radius:8px;margin:6px 0;cursor:pointer;font:inherit;font-size:.95rem}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}.opt.bad{background:var(--badbg);border-color:var(--bad)}
+.ex{display:none;margin-top:8px;font-size:.95rem}.q.done .ex{display:block}
+#score{position:sticky;top:calc(env(safe-area-inset-top,0px) + 56px);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;display:inline-block;font-family:system-ui,sans-serif;font-size:.9rem;z-index:4}
+.lvl{font:.8rem system-ui,sans-serif;color:var(--mute);margin-left:6px}
+.ans{display:none}.ans.show{display:block}
+.btn{border:1px solid var(--acc);background:transparent;color:var(--acc);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:.88rem}
+.sheet{border:2px solid var(--acc);border-radius:12px;padding:6px 18px 14px;background:var(--card)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media print{nav,#theme,#score{display:none}section{display:block!important}}
+</style>
+</head>
+<body>
+<header><div><h1>F# Section 6: fold, map, filter, pipeline, files</h1><p class="sub">PL-3 · T.A. Shereen El-gazzar · full exam prep</p></div><button id="theme" aria-label="Toggle dark mode">Dark mode</button></header>
+<nav role="tablist" id="nav"></nav>
+<main>
+
+<section id="explain">
+<h2>Explanation</h2>
+<p>This section has two halves: <mark>processing collections</mark> with <code>fold</code>, <code>map</code>, <code>filter</code> and the pipeline <code>|&gt;</code>, then <mark>file handling</mark> in F# with <code>System.IO</code>. Open each block.</p>
+
+<details open><summary>1. fold: collapse a list into one value</summary><div>
+<div class="box"><b>Definition.</b> <code>fold</code> is a <mark>higher-order function</mark> (it takes a function as an argument) that <mark>reduces a collection to a single value</mark> by combining elements with a provided function and an <mark>initial value</mark>.</div>
+<p><b>Analogy:</b> a cashier with an empty till (initial value) adds each item’s price (the function) to a running total (the accumulator). At the end there is one number.</p>
+<pre><code>List.fold (fun acc x -&gt; acc + x) 0 [1; 2; 3; 4]</code></pre>
+<p>Three inputs, in order: <b>(1) function</b> <code>fun acc x</code>, where <code>acc</code> is the running result and <code>x</code> the current element; <b>(2) initial value</b>; <b>(3) the list</b>.</p>
+<h3>Trace of the sum example</h3>
+<div class="tw"><table><tr><th>Step</th><th>acc</th><th>x</th><th>new acc</th></tr><tr><td>1</td><td>0</td><td>1</td><td>1</td></tr><tr><td>2</td><td>1</td><td>2</td><td>3</td></tr><tr><td>3</td><td>3</td><td>3</td><td>6</td></tr><tr><td>4</td><td>6</td><td>4</td><td>10</td></tr></table></div>
+<p>Output <b>10</b>. Product example: <code>List.fold (fun acc x -&gt; acc * x) 1 [2;3;4]</code> gives <b>24</b>.</p>
+<pre><code>let numbers = [1; 2; 3; 4]
+let sum = List.fold (fun acc x -&gt; acc + x) 0 numbers
+printfn "%d" sum // Output: 10
+
+let numbers = [2; 3; 4]
+let product = List.fold (fun acc x -&gt; acc * x) 1 numbers
+printfn "%d" product // Output: 24</code></pre>
+</div></details>
+
+<details><summary>2. Why fold needs an initial value</summary><div>
+<p>The initial value is essential for three reasons:</p>
+<p><b>1. Starting the computation:</b> the first element needs an <code>acc</code> to combine with. <b>2. Handling empty lists gracefully:</b> with nothing to combine, fold <mark>returns the initial value directly</mark>. <b>3. Determining the result type:</b> the type of the initial value is the type of the final result (start with <code>[]</code> and you build a list).</p>
+<pre><code>let emptyList = []
+let sum = List.fold (fun acc x -&gt; acc + x) 0 emptyList
+printfn "%d" sum // Output: 0</code></pre>
+<h3>Choosing the initial value</h3>
+<div class="tw"><table><tr><th>Operation</th><th>Initial value</th></tr><tr><td>Sum or subtraction</td><td><code>0</code></td></tr><tr><td>Multiplication</td><td><code>1</code></td></tr><tr><td>Creating a new list</td><td>empty list <code>[]</code></td></tr></table></div>
+<div class="box">Why: the initial value must be the <b>identity</b> of the operation, so it changes nothing. <code>x + 0 = x</code>, <code>x * 1 = x</code>.</div>
+<div class="box trap"><b>Trap:</b> using <code>0</code> for a product makes every result <code>0</code>. Using <code>1</code> for a sum adds an extra 1.</div>
+</div></details>
+
+<details><summary>3. map: transforming data</summary><div>
+<div class="box"><b>Definition.</b> <code>map</code> applies a function to <mark>each element</mark> of a collection and returns a <mark>new collection</mark> with the transformed elements.</div>
+<pre><code>List.map (fun x -&gt; transformation) collection
+
+let numbers = [1; 2; 3; 4]
+let doubledNumbers = List.map (fun x -&gt; x * 2) numbers
+printfn "%A" doubledNumbers // Output: [2; 4; 6; 8]</code></pre>
+<div class="tw"><table><tr><th>Original list</th><th>Function</th><th>Resulting list</th></tr><tr><td><code>[1; 2; 3; 4]</code></td><td><code>x * 2</code></td><td><code>[2; 4; 6; 8]</code></td></tr></table></div>
+<p><b>Analogy:</b> a photocopier with a filter. Every page goes in, every page comes out changed. <mark>Same number of elements in and out.</mark></p>
+</div></details>
+
+<details><summary>4. filter: selecting data</summary><div>
+<div class="box"><b>Definition.</b> <code>filter</code> keeps <mark>only the elements that satisfy a condition</mark>.</div>
+<pre><code>List.filter (fun x -&gt; condition) collection
+
+let numbers = [1; 2; 3; 4; 5]
+let evenNumbers = List.filter (fun x -&gt; x % 2 = 0) numbers
+printfn "%A" evenNumbers // Output: [2; 4]</code></pre>
+<div class="tw"><table><tr><th>Original list</th><th>Condition</th><th>Resulting list</th></tr><tr><td><code>[1; 2; 3; 4; 5]</code></td><td><code>x % 2 = 0</code></td><td><code>[2; 4]</code></td></tr></table></div>
+<p><b>Analogy:</b> a sieve. The condition is the mesh; only matching items fall through. The output has <mark>the same or fewer</mark> elements, and elements are <b>not changed</b>.</p>
+<div class="box trap"><b>Trap:</b> in F#, <code>=</code> is the equality test (<code>x % 2 = 0</code>), not <code>==</code>. Statements are separated in lists by <code>;</code>.</div>
+</div></details>
+
+<details><summary>5. The pipeline operator |&gt;</summary><div>
+<div class="box"><b>Definition.</b> A tool for <mark>chaining functions</mark> in a clean, readable way. It passes the <mark>result</mark> of one operation as the <mark>input</mark> to the next function. Form: <code>input |&gt; function</code>.</div>
+<p>Without pipeline (read inside-out):</p>
+<pre><code>let result = List.map (fun x -&gt; x * 2) (List.filter (fun x -&gt; x % 2 = 0) [1; 2; 3; 4; 5])
+printfn "%A" result // Output: [4; 8]</code></pre>
+<p>With pipeline (read top to bottom):</p>
+<pre><code>let result =
+    [1; 2; 3; 4; 5]
+    |&gt; List.filter (fun x -&gt; x % 2 = 0)  // Step 1: Filter even numbers
+    |&gt; List.map (fun x -&gt; x * 2)         // Step 2: Double the numbers
+printfn "%A" result // Output: [4; 8]</code></pre>
+<p>Flow: <code>[1;2;3;4;5]</code> → filter → <code>[2;4]</code> → map → <code>[4;8]</code>. <b>Analogy:</b> a factory conveyor belt, each station hands its product to the next.</p>
+</div></details>
+
+<details><summary>6. Files in F# (System.IO)</summary><div>
+<p>Start every file program with <code>open System.IO</code>. All the slide examples wrap the work in <code>try ... with</code> and match <code>:? FileNotFoundException</code> first, then a general <code>ex</code> case.</p>
+<h3>Whole-file operations</h3>
+<pre><code>open System.IO
+let readFile filePath =
+    try
+        let content = File.ReadAllText(filePath)
+        printfn "File content: %s" content
+    with
+    | :? FileNotFoundException -&gt; printfn "File not found"
+    | ex -&gt; printfn "Error: %s" ex.Message
+readFile "sample.txt"</code></pre>
+<div class="tw"><table><tr><th>Task</th><th>Method</th><th>Note</th></tr>
+<tr><td>Read all text</td><td><code>File.ReadAllText(path)</code></td><td>one string</td></tr>
+<tr><td>Read line by line</td><td><code>File.ReadLines(path)</code> then <code>for line in lines do</code></td><td>loop and print each</td></tr>
+<tr><td>Write</td><td><code>File.WriteAllText(path, content)</code></td><td>writes the content to the file</td></tr>
+<tr><td>Append</td><td><code>File.AppendAllText(path, content)</code></td><td>adds to the end, e.g. <code>"\nAppended text."</code></td></tr>
+<tr><td>File exists?</td><td><code>File.Exists(path)</code></td><td>true or false</td></tr>
+<tr><td>Directory exists?</td><td><code>Directory.Exists(path)</code></td><td>true or false</td></tr>
+<tr><td>List files</td><td><code>Directory.GetFiles(path)</code></td><td>catch <code>DirectoryNotFoundException</code></td></tr></table></div>
+<div class="box trap"><b>Trap:</b> the pair to separate: <code>File.Exists</code> for files, <code>Directory.Exists</code> for folders. Write vs Append: write replaces content, append keeps it and adds. The append example starts with <code>\n</code> so the new text begins on a new line.</div>
+
+<h3>Regular vs stream-based reading</h3>
+<p><b>Regular reading</b> loads the <mark>entire file into memory at once</mark>. <b>Stream-based reading</b> (<code>StreamReader</code>) reads <mark>gradually</mark>, saves memory and is more efficient for <mark>large files</mark>.</p>
+<pre><code>use reader = new StreamReader(filePath)
+let content = reader.ReadToEnd()
+printfn "File content: %s" content</code></pre>
+<p>Writing: <code>use writer = new StreamWriter(filePath)</code> then <code>writer.Write(content)</code>. Specific encoding: <code>new StreamReader(filePath, System.Text.Encoding.UTF8)</code>.</p>
+
+<h3><code>use</code> vs no <code>use</code></h3>
+<div class="tw"><table><tr><th></th><th>With <code>use</code></th><th>Without <code>use</code></th></tr>
+<tr><td>Disposal</td><td>automatic, safe and clean</td><td>explicit, you must call <code>reader.Close()</code></td></tr>
+<tr><td>Risk</td><td>none from forgetting to close</td><td>errors or memory leaks if mishandled</td></tr></table></div>
+<pre><code>let reader = new StreamReader(filePath)   // manual
+while not reader.EndOfStream do
+    let line = reader.ReadLine()
+    printfn "%s" line
+reader.Close()                            // manually closing the resource</code></pre>
+<p><b>Analogy:</b> <code>use</code> is a door with an automatic closer; without it you must remember to shut the door every time.</p>
+<h3>Searching a term in a file</h3>
+<pre><code>use reader = new StreamReader(filePath)
+while not reader.EndOfStream do
+    let line = reader.ReadLine()
+    if line.Contains(searchTerm) then
+        printfn "Found: %s" line</code></pre>
+<p>Read each line with a stream, test with <code>line.Contains(searchTerm)</code>, print matches. Example call: <code>searchInFile "example.txt" "F#"</code>.</p>
+</div></details>
+</section>
+
+<section id="summary">
+<h2>Summary</h2>
+<div class="sheet">
+<h3>Collections</h3>
+<ul>
+<li><b>fold</b> = many → <mark>one value</mark>. Args: <code>function, initial, list</code>.
+ <ul><li>Initial value: starts it, handles <b>empty list</b> (returned as is), fixes <b>result type</b>.</li>
+ <li>Sum/subtract <code>0</code> · multiply <code>1</code> · build list <code>[]</code>. <i>Memory trigger: “identity does nothing”.</i></li></ul></li>
+<li><b>map</b> = <mark>transform every</mark> element → same length. <code>[1;2;3;4]</code> → <code>x*2</code> → <code>[2;4;6;8]</code>.</li>
+<li><b>filter</b> = <mark>keep matches</mark> → same or shorter. <code>[1..5]</code> → <code>x%2=0</code> → <code>[2;4]</code>.</li>
+<li><b>|&gt;</b> = pass left result into the right function; reads top-down. Filter then map on <code>[1..5]</code> → <code>[4;8]</code>.</li>
+</ul>
+<h3>Files (<code>open System.IO</code>)</h3>
+<ul>
+<li>Read: <code>ReadAllText</code>, <code>ReadLines</code>. Write: <code>WriteAllText</code>. Add: <code>AppendAllText</code>.</li>
+<li>Check: <code>File.Exists</code>, <code>Directory.Exists</code>. List: <code>Directory.GetFiles</code>.</li>
+<li><b>StreamReader / StreamWriter</b> = gradual, memory-friendly, good for large files. Optional encoding (UTF8).</li>
+<li><b><code>use</code></b> = auto-dispose; without it call <code>.Close()</code> yourself.</li>
+<li>Errors: <code>try ... with | :? FileNotFoundException -&gt; ... | ex -&gt; ex.Message</code>.</li>
+</ul>
+</div>
+<h2>Memory tools</h2>
+<div class="tw"><table><tr><th>Mnemonic</th><th>Meaning</th></tr>
+<tr><td><b>F</b>old = <b>F</b>unnel</td><td>many go in, one comes out</td></tr>
+<tr><td><b>M</b>ap = <b>M</b>odify all</td><td>count unchanged</td></tr>
+<tr><td><b>F</b>ilter = <b>F</b>ew remain</td><td>values unchanged, count may drop</td></tr>
+<tr><td>“+0, ×1, [] list”</td><td>initial values</td></tr>
+<tr><td>“File/Dir .Exists”</td><td>two checks, two classes</td></tr></table></div>
+<h3>Compare similar concepts</h3>
+<div class="tw"><table><tr><th></th><th>fold</th><th>map</th><th>filter</th></tr>
+<tr><td>Result</td><td>single value (or any type of initial)</td><td>new list</td><td>new list</td></tr>
+<tr><td>Length</td><td>n/a</td><td>same</td><td>same or smaller</td></tr>
+<tr><td>Needs initial value</td><td>yes</td><td>no</td><td>no</td></tr>
+<tr><td>Function returns</td><td>new accumulator</td><td>new element</td><td>true/false</td></tr></table></div>
+<div class="tw"><table><tr><th>Regular reading</th><th>Stream reading</th></tr><tr><td>whole file in memory at once</td><td>gradual, saves memory</td></tr><tr><td><code>WriteAllText</code>: writes the text</td><td><code>AppendAllText</code>: adds at the end</td></tr></table></div>
+<div class="box trap"><b>Common mistakes:</b> wrong initial value (0 for product) · mixing <code>File.Exists</code> and <code>Directory.Exists</code> · forgetting <code>Close()</code> when not using <code>use</code> · expecting <code>filter</code> to change values · using <code>==</code> instead of <code>=</code>.</div>
+<p><b>Spaced repetition:</b> redo the MCQs today, in 2 days, then in 7 days. Cover the answers and write each trace by hand.</p>
+</section>
+
+<section id="mcq">
+<h2>MCQs</h2>
+<span id="score">Score: 0 / 0</span> <button class="btn" id="reset">Reset</button>
+<div id="mcqs"></div>
+</section>
+
+<section id="written">
+<h2>Written questions</h2>
+<div id="wq"></div>
+</section>
+
+<section id="rev">
+<h2>Revision sheet</h2>
+<div class="sheet">
+<h3>Night before the exam</h3>
+<p><b>fold</b>: <code>List.fold (fun acc x -&gt; …) init list</code> → ONE value. Empty list → returns <code>init</code>. Init type = result type. <mark>+ → 0 · × → 1 · list → []</mark></p>
+<p><b>map</b>: <code>List.map (fun x -&gt; f x) xs</code> → same length, transformed. <code>[1;2;3;4]</code>→<code>[2;4;6;8]</code></p>
+<p><b>filter</b>: <code>List.filter (fun x -&gt; cond) xs</code> → matching only. <code>[1..5]</code>, <code>x%2=0</code>→<code>[2;4]</code></p>
+<p><b>|&gt;</b>: <code>input |&gt; function</code>, output of one = input of next. Filter even, double on <code>[1..5]</code> → <code>[4;8]</code></p>
+<p><b>Files</b>: <code>open System.IO</code> · <code>File.ReadAllText</code> · <code>File.ReadLines</code> · <code>File.WriteAllText(p, c)</code> · <code>File.AppendAllText(p, c)</code> · <code>File.Exists</code> · <code>Directory.Exists</code> · <code>Directory.GetFiles</code></p>
+<p><b>Streams</b>: <code>use reader = new StreamReader(path)</code> · <code>ReadToEnd()</code> · <code>ReadLine()</code> · <code>EndOfStream</code> · <code>StreamWriter.Write</code> · encoding <code>System.Text.Encoding.UTF8</code> · gradual reading = less memory for big files.</p>
+<p><b>use</b> = auto dispose. No <code>use</code> → <code>reader.Close()</code> by hand.</p>
+<p><b>Errors</b>: <code>try … with | :? FileNotFoundException -&gt; … | ex -&gt; ex.Message</code> (specific case first).</p>
+<p><b>Search</b>: loop lines, <code>line.Contains(term)</code>, print “Found: …”.</p>
+<p><b>Traps</b>: wrong init · <code>==</code> vs <code>=</code> · File vs Directory · forgot Close.</p>
+</div>
+</section>
+</main>
+
+<script>
+var Q=[
+["What does fold do?",["Sorts a list","Reduces a collection to a single value","Doubles each element","Removes duplicates"],1,"fold is a higher-order function that reduces a collection to a single value.","easy"],
+["What does List.fold (fun acc x -> acc + x) 0 [1;2;3;4] return?",["10","0","24","[1;2;3;4]"],0,"0+1+2+3+4 = 10.","easy"],
+["What does fold return for an empty list?",["An exception","Zero always","The initial value","An empty list always"],2,"With no elements, fold returns the initial value directly.","easy"],
+["Best initial value for a product with fold?",["0","1","[]","-1"],1,"1 is the identity of multiplication. 0 would make everything 0.","easy"],
+["List.fold (fun acc x -> acc * x) 1 [2;3;4] =",["9","10","24","14"],2,"1*2*3*4 = 24.","easy"],
+["Which is NOT a reason fold needs an initial value?",["Starting the computation","Handling empty lists","Determining the result type","Sorting the elements"],3,"The three reasons are start, empty lists and result type.","medium"],
+["The result of List.fold (fun acc x -> acc * x) 0 [2;3;4] is:",["24","0","9","1"],1,"Starting from 0, every product stays 0. A classic trap.","hard"],
+["The initial value for building a new list with fold is:",["0","1","The empty list []","null"],2,"The slide table lists the empty list for creating a new list.","easy"],
+["List.map (fun x -> x * 2) [1;2;3;4] gives:",["[1;2;3;4]","[2;4;6;8]","[2;4]","20"],1,"map transforms every element.","easy"],
+["Which statement about map is true?",["It may drop elements","It returns a single value","It returns a new collection of the same size","It needs an initial value"],2,"map transforms each element, so the output has the same number of elements.","medium"],
+["List.filter (fun x -> x % 2 = 0) [1;2;3;4;5] gives:",["[1;3;5]","[2;4]","[4;8]","[2;4;6]"],1,"Only the even numbers satisfy the condition.","easy"],
+["What does filter do to the kept elements?",["Doubles them","Leaves them unchanged","Sorts them","Converts them to strings"],1,"filter only selects; it never transforms values.","medium"],
+["[1;2;3;4;5] |> List.filter (fun x -> x % 2 = 0) |> List.map (fun x -> x * 2) gives:",["[2;4]","[4;8]","[2;4;6;8;10]","[1;3;5]"],1,"Filter gives [2;4], then map doubles to [4;8].","medium"],
+["Swap the order: map (x*2) first, then filter even, on [1;2;3;4;5]. Result?",["[4;8]","[2;4]","[2;4;6;8;10]","[]"],2,"Doubling makes every number even, so filter keeps all five. Order matters!","hard"],
+["What does the pipeline operator |> do?",["Compares two values","Passes the result of the left side as input to the next function","Appends to a file","Defines a list"],1,"It chains functions: output of one becomes input of the next.","easy"],
+["Which method adds text to the end of an existing file?",["File.WriteAllText","File.ReadAllText","File.AppendAllText","File.Exists"],2,"AppendAllText adds content after what is already there.","easy"],
+["Main advantage of StreamReader over regular reading?",["It reads gradually, saving memory with large files","It is the only way to read text","It encrypts the file","It writes faster"],0,"Regular reading loads everything at once; streams read gradually.","medium"],
+["What does the use keyword do?",["Imports a namespace","Automatically disposes the resource","Makes a value mutable","Opens a directory"],1,"use ensures safe, automatic resource disposal, so no manual Close().","easy"],
+["Without use, what must you do with a StreamReader?",["Nothing","Call reader.Close() yourself","Call File.Exists","Use WriteAllText"],1,"Explicit disposal is required; forgetting it can cause errors or leaks.","medium"],
+["Which checks that a folder exists?",["File.Exists","Directory.Exists","Directory.GetFiles","File.ReadLines"],1,"Directory.Exists is for directories; File.Exists is for files.","easy"],
+["In the slide examples, what does :? FileNotFoundException -> ... do?",["Matches only if the exception is of that type","Throws the exception","Ignores all errors","Checks file size"],0,":? is a type test pattern; the catch-all | ex -> comes after it.","hard"],
+["In the search example, which test finds matching lines?",["line.Contains(searchTerm)","line = searchTerm.Length","File.Exists(line)","line |> fold"],0,"Each line is tested with Contains and printed as Found: ...","medium"]
+];
+var W=[
+["Define fold and explain why it needs an initial value.","<b>fold</b> is a higher-order function that reduces a collection (list, array) to a single value, combining elements with a provided function and an initial value. The initial value is needed to (1) start the computation, since the first element needs an accumulator, (2) handle empty lists gracefully, because fold then returns the initial value directly, and (3) determine the result type. Choose 0 for sum, 1 for multiplication, <code>[]</code> for building a list.","short"],
+["Trace <code>List.fold (fun acc x -> acc + x) 0 [1;2;3;4]</code>.","acc=0,x=1 → 1; acc=1,x=2 → 3; acc=3,x=3 → 6; acc=6,x=4 → 10. Output: <b>10</b>. On an empty list it would return 0.","short"],
+["Rewrite <code>List.map (fun x -> x * 2) (List.filter (fun x -> x % 2 = 0) [1;2;3;4;5])</code> with the pipeline operator and give the result.","<pre><code>[1; 2; 3; 4; 5]\n|> List.filter (fun x -> x % 2 = 0)\n|> List.map (fun x -> x * 2)</code></pre>Filter gives [2;4], map doubles to <b>[4;8]</b>. The pipeline passes each result into the next function and reads top to bottom.","short"],
+["Compare reading with and without <code>use</code>.","With <code>use</code> the resource is disposed automatically, so no manual close and safe, clean management. Without it you must call <code>reader.Close()</code> explicitly; if forgotten or mishandled it can cause errors or memory leaks. Example: <code>use reader = new StreamReader(path)</code> versus <code>let reader = new StreamReader(path)</code> … <code>reader.Close()</code>.","short"],
+["Compare fold, map and filter with an example of each.","<b>map</b> transforms every element and returns a new collection of the same size: <code>[1;2;3;4]</code> → <code>[2;4;6;8]</code>. <b>filter</b> keeps only elements meeting a condition, so the result is same size or smaller and values are unchanged: <code>[1..5]</code>, <code>x%2=0</code> → <code>[2;4]</code>. <b>fold</b> reduces the collection to one value using a function and an initial value: sum of <code>[1;2;3;4]</code> = 10, product of <code>[2;3;4]</code> = 24. map and filter need no initial value; fold does. They combine well through <code>|></code>.","long"],
+["Write an F# function that searches for a term in a file, line by line, handling a missing file. Explain it.","<pre><code>open System.IO\nlet searchInFile filePath searchTerm =\n    try\n        use reader = new StreamReader(filePath)\n        while not reader.EndOfStream do\n            let line = reader.ReadLine()\n            if line.Contains(searchTerm) then\n                printfn \"Found: %s\" line\n    with\n    | :? FileNotFoundException -> printfn \"File not found\"\n    | ex -> printfn \"Error: %s\" ex.Message\n\nsearchInFile \"example.txt\" \"F#\"</code></pre>Explanation: <code>use</code> auto-disposes the reader; the stream reads gradually (good for large files); each line is tested with <code>Contains</code>; the specific <code>FileNotFoundException</code> is handled before the general case.","long"]
+];
+var secs=[["explain","Explanation"],["summary","Summary"],["mcq","MCQs"],["written","Written"],["rev","Revision"]];
+var nav=document.getElementById("nav");
+secs.forEach(function(s,i){var b=document.createElement("button");b.className="tab";b.textContent=s[1];b.setAttribute("role","tab");b.onclick=function(){show(s[0])};b.id="t-"+s[0];nav.appendChild(b)});
+function show(id){secs.forEach(function(s){document.getElementById(s[0]).classList.toggle("on",s[0]===id);document.getElementById("t-"+s[0]).setAttribute("aria-selected",s[0]===id)});window.scrollTo(0,0);try{history.replaceState(null,"","#"+id)}catch(e){}}
+var right=0,tot=0,sc=document.getElementById("score");
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function build(){right=0;tot=0;sc.textContent="Score: 0 / 0";var box=document.getElementById("mcqs");box.innerHTML="";
+Q.forEach(function(q,n){var d=document.createElement("div");d.className="q";var h="<p>"+(n+1)+". "+esc(q[0])+'<span class="lvl">'+q[4]+"</span></p>";d.innerHTML=h;
+q[1].forEach(function(o,i){var b=document.createElement("button");b.className="opt";b.textContent=o;b.onclick=function(){if(d.classList.contains("done"))return;d.classList.add("done");tot++;if(i===q[2])right++;b.classList.add(i===q[2]?"ok":"bad");d.querySelectorAll(".opt")[q[2]].classList.add("ok");sc.textContent="Score: "+right+" / "+tot};d.appendChild(b)});
+var e=document.createElement("div");e.className="ex";e.innerHTML="<b>Why:</b> "+esc(q[3]);d.appendChild(e);box.appendChild(d)})}
+build();document.getElementById("reset").onclick=build;
+var wq=document.getElementById("wq");
+W.forEach(function(w,i){var d=document.createElement("div");d.className="q";d.innerHTML="<p>"+(i+1)+". "+w[0]+'<span class="lvl">'+w[2]+' answer</span></p><button class="btn">Show model answer</button><div class="ans box">'+w[1]+"</div>";var b=d.querySelector("button"),a=d.querySelector(".ans");b.onclick=function(){var s=a.classList.toggle("show");b.textContent=s?"Hide model answer":"Show model answer"};wq.appendChild(d)});
+var root=document.documentElement,tb=document.getElementById("theme");
+function dark(){return root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches}
+function lab(){tb.textContent=dark()?"Light mode":"Dark mode"}
+tb.onclick=function(){root.dataset.theme=dark()?"light":"dark";lab()};lab();
+var h=location.hash.slice(1);show(secs.some(function(s){return s[0]===h})?h:"explain");
+</script>
+</body>
+</html>

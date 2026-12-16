@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PL3 exam prep: Git and F#</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172033;--acc:#3b4cca;--line:#d8dfec;--hl:#ffe98a;--ok:#d3f3df;--no:#ffdada;--code:#eaeffa}
+.dark{--bg:#111827;--card:#1c2537;--ink:#e7ecf7;--acc:#98a6ff;--line:#334059;--hl:#685800;--ok:#17492d;--no:#5c2529;--code:#283450}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main,header{max-width:820px;margin:auto;padding:14px}
+nav{position:sticky;top:0;background:var(--bg);display:flex;gap:6px;flex-wrap:wrap;padding:8px 0}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;text-align:left}
+nav .on{background:var(--acc);color:var(--bg)}
+section{display:none}section.on{display:block;animation:f .3s}@keyframes f{from{opacity:0}}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:700;color:var(--acc)}
+mark{background:var(--hl);color:inherit}code,pre{background:var(--code);border-radius:5px;padding:1px 4px}pre{padding:10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse}td,th{border:1px solid var(--line);padding:5px;text-align:left;vertical-align:top}
+.q button{display:block;width:100%;margin:5px 0}.q .ok{background:var(--ok)}.q .no{background:var(--no)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<header><h1>PL3 exam prep: Git, GitHub and F#</h1>
+<nav></nav></header><main>
+
+<section data-t="Explanation">
+<details open><summary>1. Git, GitHub and repositories</summary>
+<p><b>Git</b> tracks every change so you can go back. It is like save points in a game. <b>GitHub</b> hosts Git repositories online for teamwork. The slides call it a "version control system on cloud".</p>
+<p>A <mark>repository</mark> stores all project files, the code and its change history.</p>
+<table><tr><th>Local</th><th>Remote</th></tr><tr><td>On your device, works offline, <code>add</code>, <code>commit</code></td><td>On GitHub, GitLab or Bitbucket, collaboration, <code>push</code>, <code>pull</code></td></tr><tr><th>Public</th><th>Private</th></tr><tr><td>Anyone can view, only those with access can edit. Good for open source</td><td>Only permitted users. Good for commercial or closed source</td></tr></table></details>
+
+<details><summary>2. Install and configure</summary>
+<p>Search "git download for windows" → git-scm.com → <b>64-bit Git for Windows Setup</b> (slides show 2.47.0(2), 22 Oct 2024). Also offered: 32-bit, Portable, or <code>winget install --id Git.Git -e --source winget</code>. Then open <b>Git Bash</b>.</p>
+<pre>git config --global user.name "shereen"
+git config --global user.email "you@example.com"
+git config user.name      # check: prints shereen</pre></details>
+
+<details><summary>3. The core workflow</summary>
+<p>Working folder → <b>staging area</b> → commit. Think: choose items, put them in a box, seal and label the box.</p>
+<pre>git init "myproject"     # new repo (creates hidden .git)
+cd myproject
+ls          ls -a        # -a shows .git
+git status               # "No commits yet"
+touch index.html         # status: untracked (red)
+git add index.html       # staged (green)
+git commit -m "create index.html"
+git log                  # hash, author, date, message</pre>
+<p>Unstage: <code>git rm --cached file</code> (before the first commit) or <code>git restore --staged file</code>. Discard unstaged edits: <code>git restore file</code>.</p>
+<p>In File Explorer tick <b>Hidden items</b> to see <code>.git</code>. Open <code>index.html</code> in VS Code, add <code>&lt;h1&gt; hello my file !&lt;/h1&gt;</code>. Status now says <b>modified</b>. Add, then commit "adding header". The <b>commit hash (ID)</b> identifies each commit.</p></details>
+
+<details><summary>4. Detached HEAD, branches, merge</summary>
+<p><b>HEAD</b> = where you are now. <code>git checkout &lt;hash&gt;</code> shows the project at that commit and gives <mark>detached HEAD</mark>: you are on a commit, not a branch. Good for testing. New commits can be lost unless you make a branch (<code>git switch -c name</code>). Return with <code>git checkout master</code>.</p>
+<p>A <b>branch</b> is a parallel line of work, a draft copy of the story.</p>
+<pre>git branch mybranch       # create (you stay on master)
+git checkout mybranch     # switch
+# change &lt;title&gt;Document to myDocument
+git add index.html
+git commit -m "changing in title"   # d0ff64e
+git checkout master       # log does NOT show it
+git branch                # * marks current branch
+git merge mybranch        # brings mybranch INTO master</pre>
+<p>The result is <b>Fast-forward</b>: master had no new commits, so its pointer just moved from b2cca50 to d0ff64e. History: 8106280 → b2cca50 → d0ff64e.</p></details>
+
+<details><summary>5. GitHub</summary>
+<ul><li>New repository: owner, name, description, public/private, README, .gitignore (files not to track), license. Default branch is <b>main</b>.</li><li>Copy the URL from the Code button (HTTPS, SSH, GitHub CLI; or download ZIP).</li></ul>
+<pre>git remote -v                    # empty at first
+git remote add origin https://github.com/USER/myproject.git
+git push -u origin master        # authorize in browser
+git pull origin master           # fetch + merge</pre>
+<p><code>-u</code> sets the <b>upstream</b>, so later plain <code>git push</code> / <code>git pull</code> work.</p>
+<p>GitHub then has 2 branches: main (README) and master. master shows "3 commits ahead, 1 behind main" and offers <b>Compare &amp; pull request</b>. A commit page shows the diff (− old, + new).</p>
+<p>Collaborators: <b>Settings → Collaborators → Add people</b>.</p>
+<p><mark>Every project team member must use Git and GitHub. It carries a high mark.</mark></p>
+<p>Required videos: <a href="https://www.youtube.com/watch?v=ACOiGZoqC8w&list=PLDoPjvoNmBAw4eOj58MZPakHjaO3frVMF">playlist</a>, <a href="https://youtu.be/fDkR0TDR9dI">video</a>.</p></details>
+
+<details><summary>6. Function composition</summary>
+<p>Combine functions so one output feeds the next, like an assembly line. Benefits: readable, no deep nesting, <b>reusable</b>, modular, core functional principle.</p>
+<p><mark>(f >> g) x = g (f x)</mark> (left to right)<br><mark>(f &lt;&lt; g) x = f (g x)</mark> (right to left)</p>
+<pre>let add2 x = x + 2
+let multiplyBy3 x = x * 3
+(add2 >> multiplyBy3) 4   // 18
+(add2 &lt;&lt; multiplyBy3) 4   // 14
+
+let trimText (t: string) = t.Trim()
+let toUpperCase (t: string) = t.ToUpper()
+let addExclamation t = t + "!"
+let processText = trimText >> toUpperCase >> addExclamation
+processText "  hello f#  "   // "HELLO F#!"</pre></details>
+
+<details><summary>7. Computation expressions: Async and Task</summary>
+<p>A flexible framework that makes complex code (errors, loops, async work) shorter, clearer and maintainable. Slides list: <b>Async, Task, Lazy, Option, Result</b>.</p>
+<p><b>Async</b>: wait without blocking, e.g. downloads or user input; keeps UIs responsive. <code>do!</code> waits with no result; <code>let!</code> waits and stores the result.</p>
+<pre>// blocking: program freezes 5 s
+System.Threading.Thread.Sleep 5000
+// async
+let boilWater = async {
+    printfn "Boiling water..."
+    do! Async.Sleep 5000
+    printfn "Water is ready!" }
+Async.RunSynchronously boilWater
+
+let fetchData = async {
+    use client = new System.Net.Http.HttpClient()
+    let! response =
+        client.GetStringAsync("http://example.com") |> Async.AwaitTask
+    printfn "Fetched data: %s" response }</pre>
+<p>⚠️ The slide omits <code>Async.AwaitTask</code>, which <code>async</code> needs for a .NET Task. Also, <code>RunSynchronously</code> <b>does block the calling thread</b> until done.</p>
+<p><b>Task</b>: like Async but fits .NET better.</p>
+<pre>open System.Threading.Tasks
+let downloadData (url: string) = task {
+    printfn "Downloading %s..." url
+    do! Task.Delay 3000
+    printfn "%s downloaded!" url }
+let startDownloadingData () = task {
+    let d1 = downloadData "https://api.example.com/data1"
+    let d2 = downloadData "https://api.example.com/data2"
+    let! _ = Task.WhenAll [ d1; d2 ]
+    printfn "All downloads completed!" }
+Task.Run<unit>(startDownloadingData) |> ignore</pre>
+<p>Both downloads run together (about 3 s, not 6). <code>Task.Run</code> runs in the background; <code>|> ignore</code> discards the returned task. (The slide uses <code>do!</code> on WhenAll; <code>let! _</code> is correct here.)</p></details>
+
+<details><summary>8. Lazy, Option, Result</summary>
+<p><b>Lazy</b>: compute only on first access, then cache. Good for expensive or conditional work. Like cooking only when someone orders.</p>
+<pre>let lazyValue = lazy (printfn "Computing..."; 42)
+let value = lazyValue.Force()   // prints Computing..., gives 42</pre>
+<p><b>Option</b>: <code>Some v</code> or <code>None</code>. A type-safe alternative to null.</p>
+<pre>let divide x y = if y = 0 then None else Some (x / y)
+match divide 10 2 with
+| Some v -> printfn "Result: %d" v      // 5
+| None -> printfn "Division by zero!"
+Option.defaultValue -1 (divide 10 0)    // -1
+Option.defaultValue -1 (Some 10)        // 10</pre>
+<p><b>Result</b>: <code>Ok value</code> or <code>Error reason</code>.</p>
+<pre>let parseNumber (input: string) =
+    match System.Int32.TryParse input with
+    | (true, v) -> Ok v
+    | _ -> Error "Invalid number"
+// "123" -> Ok 123 ; "abc" -> Error
+let validatePositive x =
+    if x > 0 then Ok x else Error "Number must be positive"
+let computeSquareRoot x =
+    if x >= 0.0 then Ok (sqrt x)
+    else Error "Cannot compute square root of a negative number"
+let result =
+    match validatePositive -5 with   // 4 gives Ok 2.0
+    | Ok v -> computeSquareRoot (float v)
+    | Error e -> Error e</pre>
+<p>⚠️ For strict accuracy: <code>async</code> and <code>task</code> are built-in computation expressions. <code>lazy</code> is a keyword, and there are no built-in <code>option {}</code> or <code>result {}</code> builders. In the exam, use your course's list.</p></details>
+</section>
+
+<section data-t="Summary">
+<details open><summary>High-yield points</summary><ul>
+<li><b>Git</b> tracks; <b>GitHub</b> hosts.<ul><li>init → add → commit → push</li><li>pull = fetch + merge</li></ul></li>
+<li><b>Branch</b> isolates; <b>merge</b> combines; <b>detached HEAD</b> = on a commit.</li>
+<li><b>>></b> first function first; <b>&lt;&lt;</b> second function first.</li>
+<li><b>let!</b> keeps the value; <b>do!</b> has none.</li>
+<li><b>Lazy</b> later; <b>Option</b> maybe; <b>Result</b> success or why not.</li></ul></details>
+<details open><summary>Memory triggers and traps</summary><ul>
+<li><b>"I Am Coding Projects"</b>: Init, Add, Commit, Push.</li>
+<li><b>Arrows point the way data flows.</b></li>
+<li><b>"ALTOR"</b>: Async, Lazy, Task, Option, Result.</li>
+<li>Trap: <code>git branch x</code> creates but does not switch.</li>
+<li>Trap: commit saves only staged changes, and only locally.</li>
+<li>Trap: merge brings the named branch into the current one.</li>
+<li>Trap: public does not mean anyone can edit.</li>
+<li>Trap: master (local here) and main (GitHub default) differ.</li></ul></details>
+<details><summary>Compare</summary><table><tr><th>Pair</th><th>Difference</th></tr><tr><td>add / commit</td><td>stage / record</td></tr><tr><td>push / pull</td><td>upload / download and merge</td></tr><tr><td>branch / checkout</td><td>create / move</td></tr><tr><td>Async / Task</td><td>F# workflow, starts when run / .NET task, starts immediately</td></tr><tr><td>Option / Result</td><td>no reason for absence / error carries details</td></tr></table></details>
+<details><summary>Spaced repetition plan</summary><p>Today: read and do MCQs. Day 2: redo missed ones. Day 4: written answers from memory. Day 7: revision sheet and all MCQs. Study in 4 chunks: local Git, GitHub, composition, expressions.</p></details>
+</section>
+
+<section data-t="MCQs"><p id="score">Tap an answer. E = easy, M = medium, H = hard.</p><div id="mcq"></div></section>
+<section data-t="Written"><p>Answer first, then open.</p><div id="wr"></div></section>
+
+<section data-t="Revision">
+<details open><summary>Night-before sheet</summary>
+<pre>config --global user.name/email   identity
+init | status | log               start, inspect
+add F | commit -m "msg"           stage, record
+restore F | restore --staged F    discard, unstage
+branch X | checkout X | merge X   create, move, combine
+checkout HASH                     detached HEAD
+switch -c X                       keep work in new branch
+remote add origin URL | remote -v link, verify
+push -u origin master | pull      upload, download+merge
+
+(f >> g) x = g(f x)     (f &lt;&lt; g) x = f(g x)
+async{} do! let!        Async.RunSynchronously
+task{}  Task.Delay  Task.WhenAll  Task.Run
+lazy(..)  .Force()
+Some/None  Option.defaultValue d opt
+Ok/Error</pre></details>
+</section>
+</main>
+<script>
+const M=[
+['E','What is a repository?',['A compiler','Storage for project files and their history','A branch','A terminal'],1,'It keeps code and changes over time.'],
+['E','Which command creates a repository?',['git start','git new','git init','git create'],2,'init creates the .git folder.'],
+['E','Which moves a file to the staging area?',['git add','git commit','git push','git log'],0,'add stages; commit records.'],
+['E','Which works without internet?',['push','pull','commit','Adding a GitHub collaborator'],2,'Commit is local.'],
+['M','A new file after touch is…',['staged','untracked','committed','ignored'],1,'Git does not track it until add.'],
+['M','After git branch dev, you are on…',['dev','the same branch as before','detached HEAD','main'],1,'branch only creates.'],
+['H','On master you run git merge mybranch. What changes?',['mybranch gets master','master gets mybranch','Both are deleted','Only GitHub'],1,'Merge goes into the current branch.'],
+['H','Why was the slide merge fast-forward?',['master had no new commits since branching','There was a conflict','It was pushed','HEAD was detached'],0,'The pointer just moved ahead.'],
+['M','git checkout of a commit hash causes…',['a new branch','detached HEAD','a deleted history','a merge'],1,'HEAD points to a commit.'],
+['M','What does -u do in git push -u origin master?',['Undoes','Updates Git','Sets upstream','Makes repo public'],2,'Later push and pull need no arguments.'],
+['M','A public repository lets anyone…',['view it','push to it','delete it','add collaborators'],0,'Editing needs access.'],
+['E','(add2 >> multiplyBy3) 4 = ?',['14','18','9','24'],1,'(4+2)*3.'],
+['E','(add2 &lt;&lt; multiplyBy3) 4 = ?',['18','14','20','12'],1,'(4*3)+2.'],
+['M','(f &lt;&lt; g) x equals…',['g(f x)','f(g x)','f x + g x','g x'],1,'Right function runs first.'],
+['M','Which stores an async result?',['do!','let!','ignore','lazy'],1,'let! binds the value.'],
+['H','Async.RunSynchronously…',['never blocks','runs and waits for the result','only creates the workflow','converts to Option'],1,'The calling thread waits.'],
+['M','What waits for several tasks?',['Task.Run','Task.Delay','Task.WhenAll','Async.Sleep'],2,'WhenAll completes when all do.'],
+['H','Calling Force() twice on a lazy value computes…',['twice','once','never','on creation'],1,'The result is cached.'],
+['M','Option.defaultValue -1 (Some 10)',['-1','Some 10','10','None'],2,'The default is used only for None.'],
+['H','validatePositive 0 returns…',['Ok 0','None','Error "Number must be positive"','an exception'],2,'The test is x > 0, so 0 fails.'],
+['M','Result differs from Option because it…',['carries error details','is faster','allows null','is lazy'],0,'Error holds a reason.'],
+['H','In detached HEAD, to keep new commits you should…',['run git log','create a branch','run git status','delete .git'],1,'git switch -c name.']];
+const W=[
+['Short: Git vs GitHub?','Git is a version control system that tracks changes locally. GitHub is an online service that hosts Git repositories for collaboration.'],
+['Short: What is the staging area?','The place where selected changes wait, after git add, to be included in the next commit.'],
+['Short: do! vs let!?','Both wait for an async operation. do! is for operations with no result; let! binds the result to a name.'],
+['Short: Define function composition.','Combining two or more functions into one, where each output is the next input. >> runs left to right, &lt;&lt; right to left.'],
+['Short: Option vs Result?','Option is Some value or None (presence only). Result is Ok value or Error reason (success or failure with details).'],
+['Long: Explain the workflow from a new folder to GitHub.','Configure user.name and user.email. git init creates the repository. Create files; git status shows them untracked. git add stages them and git commit -m records a snapshot, visible in git log. Create a GitHub repository, link it with git remote add origin URL, verify with git remote -v, then git push -u origin master. Later use git pull and git push.'],
+['Long: Explain branching and merging with an example.','A branch is an independent line of work. git branch mybranch creates it and git checkout mybranch switches to it. Commit a title change there; master does not see it. git checkout master then git merge mybranch brings it in. If master has not moved, Git fast-forwards. Benefit: safe, parallel teamwork.'],
+['Long: Describe the five expression types.','Async: non-blocking workflows with do! and let!. Task: similar, built on .NET tasks (Task.Delay, WhenAll). Lazy: delays computation until first Force and caches it. Option: Some or None, avoiding null errors. Result: Ok or Error, for error handling with reasons.'],
+['Long: Why use async? Compare with blocking code.','Thread.Sleep holds the thread so nothing else can run on it. Async.Sleep inside async releases the thread while waiting, so other work can run and UIs stay responsive. It needs more structure. RunSynchronously still makes the caller wait.']];
+const $=s=>document.querySelector(s),A=s=>[...document.querySelectorAll(s)];
+let done=0,right=0;
+M.forEach(([l,q,o,c,e],i)=>{const d=document.createElement('details');d.open=true;d.className='q';
+d.innerHTML=`<summary>${i+1}. [${l}] ${q}</summary>`+o.map(x=>`<button>${x}</button>`).join('')+'<p hidden></p><button hidden>Hide explanation</button>';
+const b=[...d.querySelectorAll('button')],t=b.pop(),p=d.querySelector('p');
+b.forEach((x,j)=>x.onclick=()=>{if(d.dataset.a)return;d.dataset.a=1;done++;b[c].classList.add('ok');if(j==c)right++;else x.classList.add('no');p.textContent='';p.innerHTML=e;p.hidden=t.hidden=false;$('#score').textContent=`Score: ${right} / ${done}`});
+t.onclick=()=>{p.hidden=!p.hidden;t.textContent=p.hidden?'Show explanation':'Hide explanation'};$('#mcq').append(d)});
+W.forEach(([q,a])=>$('#wr').insertAdjacentHTML('beforeend',`<details><summary>${q}</summary><p>${a}</p></details>`));
+const S=A('section'),N=$('nav');
+S.forEach(s=>{const b=document.createElement('button');b.textContent=s.dataset.t;b.onclick=()=>{S.concat(A('nav button')).forEach(x=>x.classList.remove('on'));s.classList.add('on');b.classList.add('on');scrollTo(0,0)};N.append(b)});
+N.firstChild.click();
+const m=document.createElement('button');m.textContent='Dark / light';m.onclick=()=>document.body.classList.toggle('dark');N.append(m);
+document.body.classList.toggle('dark',matchMedia('(prefers-color-scheme:dark)').matches);
+</script></body></html>
