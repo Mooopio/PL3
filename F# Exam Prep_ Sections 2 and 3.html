@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>F# Exam Prep: Sections 2 and 3</title>
+<meta name="claude:search" content="An F# study page for Programming Language 3. Read explanations and a summary, take a multiple-choice quiz, practise written answers and use a revision sheet. It has light and dark modes.">
+<style>
+:root{--bg:#f5f8fb;--card:#fff;--ink:#14263a;--mut:#52677d;--acc:#1f6f9f;--line:#d5e0ea;--code:#eaf1f7;--ok:#d5f2dc;--no:#fadada;--hi:#fff0a6;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1a28;--card:#152638;--ink:#e6eef6;--mut:#9fb4c9;--acc:#69bde8;--line:#2a4259;--code:#0b1521;--ok:#1d4a30;--no:#57282c;--hi:#5a4d0c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1a28;--card:#152638;--ink:#e6eef6;--mut:#9fb4c9;--acc:#69bde8;--line:#2a4259;--code:#0b1521;--ok:#1d4a30;--no:#57282c;--hi:#5a4d0c;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+main{max-width:800px;margin:auto;padding:16px}h1{margin:8px 0;font-size:1.8rem}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+section{display:none}section.on{display:block;animation:f .3s}@keyframes f{from{opacity:0}}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}summary{cursor:pointer;font-weight:700}
+pre,code{background:var(--code);border-radius:5px;font-family:ui-monospace,monospace;font-size:.87em}pre{padding:10px;overflow-x:auto}code{padding:1px 4px}
+mark{background:var(--hi);color:inherit}.t{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}.q button{display:block;width:100%;text-align:left;margin:5px 0}
+.q button.ok{background:var(--ok)}.q button.no{background:var(--no)}a{color:var(--acc);word-break:break-all}
+</style></head><body><main>
+<h1>F# exam prep</h1><div style="color:var(--mut)">Programming Language 3, Sections 2 and 3 (T.A. Shereen El-Gazzar)</div>
+<nav id="nav"></nav>
+
+<section id="Explanation">
+<p>Open one topic, close the page, say it from memory, then check.</p>
+<details open><summary>1. What F# is, and setup</summary>
+<p>F# is a <mark>functional-first</mark> language in the <b>.NET</b> family, so it works with C# and VB.NET. C# is multi-paradigm (OOP plus some functional). The slides call F# "fully functional", with pure functions and lazy evaluation.</p>
+<p><mark>Slide corrections:</mark> F# was created at Microsoft Research (Cambridge) by Don Syme, not the University of Oxford. It also supports OOP and imperative code, and is eager by default (laziness needs <code>lazy</code>). If the exam quotes the slide, ask your T.A. which answer is expected.</p>
+<pre>// F#
+let add x y = x + y
+let result = add 3 5   // 8
+// C#
+Func&lt;int,int,int&gt; add = (x, y) =&gt; x + y;
+int result = add(3, 5);</pre>
+<p>Setup: (1) install the .NET SDK and check with <code>dotnet --version</code>; (2) install VS Code; (3) add <b>Ionide-F#</b>; (4) test a <code>.fsx</code> script with <code>printfn "%d" (add 2 3)</code> (slides: press F5; <code>dotnet fsi file.fsx</code> also works); (5) create a project from the terminal (Ctrl + `):</p>
+<pre>dotnet new console -lang "F#" -o MyFSharpApp
+cd MyFSharpApp
+dotnet run</pre></details>
+
+<details><summary>2. Values, mutability, scope</summary>
+<p><code>let</code> binds a name to a value. It is <b>immutable</b> by default: a label stuck on a sealed box. <code>mutable</code> makes a whiteboard you can rewrite with <code>&lt;-</code>.</p>
+<pre>let x = 10
+printfn "The value of x is: %d" x
+let mutable y = 5
+y &lt;- 10
+let baseValue = 20
+let newValue = baseValue + 5      // 25, a new value
+let mutable counter = 0
+for i in 1..10 do counter &lt;- counter + 1   // 10
+let calculate x =
+    let mutable y = x + 10
+    y &lt;- y * 2
+    y                             // calculate 5 = 30</pre>
+<p><b>Scope:</b> indentation defines a block. A <code>y</code> declared inside <code>calculate</code> (mutable or not) is invisible outside, so printing it gives <code>error FS0039: 'y' is not defined</code>.</p></details>
+
+<details><summary>3. Types and printing</summary>
+<pre>let x: int = 10
+let y: float = 10.5
+let greeting: string = "Hello, F#"
+let isEven: bool = true
+let numbers: int list = [1;2;3;4;5]
+let person: string * int = ("Alice", 30)
+let doNothing (): unit = ()</pre>
+<p><b>unit</b> means "no meaningful value". Basic types: int, float, string, bool. Compound: list, array, tuple, set and more.</p>
+<p><code>printfn</code> adds a new line, <code>printf</code> does not. <code>%d</code> int, <code>%s</code> string, <code>%b</code> bool, <code>%f</code> float, <code>%A</code> any type.</p></details>
+
+<details><summary>4. Control flow and recursion</summary>
+<pre>if x &gt; 0 then printfn "x is positive"
+elif x &lt; 0 then printfn "x is negative"
+else printfn "x is zero"
+
+for i in 1..5 do printfn "i = %d" i      // 1 to 5
+let mutable i = 0
+while i &lt; 5 do                           // 0 to 4
+    printfn "i = %d" i
+    i &lt;- i + 1
+
+let describeNumber x =
+    match x with
+    | 0 -&gt; "Zero"
+    | 1 -&gt; "One"
+    | _ -&gt; "Other"
+let describeDay day =
+    match day with
+    | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" -&gt; "Weekday"
+    | "Saturday" | "Sunday" -&gt; "Weekend"
+    | _ -&gt; "Not a valid day"
+
+let rec factorial n =
+    if n = 0 then 1 else n * factorial (n - 1)</pre>
+<p><b>match</b> is a sorting machine: the first fitting pattern wins and <code>_</code> catches the rest. <b>rec</b> is required for self-calls. Trace: factorial 3 = 3×2×1×1 = 6. A negative input never reaches the base case.</p></details>
+
+<details><summary>5. Array, list, set, map</summary>
+<p><b>Array</b> (a row of numbered lockers): fixed size, same type, elements can be changed. <b>List</b> (a linked chain): immutable; "flexible size" means you build new, longer lists.</p>
+<pre>let arr = [| 1; 2; 3; 4 |]
+let lst = [1; 2; 3; 4]
+let mySet = set [1; 2; 3; 4]
+let updated = mySet.Add(5)
+let smaller = mySet.Remove(3)
+let hasTwo = mySet.Contains(2)    // true
+let hasSeven = mySet.Contains(7)  // false
+let myMap = map [("a",1); ("b",2); ("c",3)]
+let same = Map.empty.Add("a",1).Add("b",2).Add("c",3)
+let v = myMap.["a"]               // 1
+let k = myMap.ContainsKey("a")    // true
+let bigger = myMap.Add("d",4)
+let less = myMap.Remove("b")
+for KeyValue(key, value) in myMap do
+    printfn "Key: %s, Value: %d" key value</pre>
+<p><b>Set</b> = unique items (a guest list). <b>Map</b> = unique keys to values (a phone book). Both are immutable and kept sorted; maps give fast lookup by key.</p>
+<p><mark>Slide corrections:</mark> sets are described as "unordered", but F# <code>Set</code> is sorted. <code>set {1;2;3;4}</code> does not compile in current F#; use <code>set [..]</code>. The loop <code>for (key, value) in myMap</code> fails for a Map; use <code>KeyValue</code>.</p></details>
+
+<details><summary>6. Records and tuples</summary>
+<pre>type Person = { Name: string; Age: int; Job: string }
+let person = { Name = "Ali"; Age = 25; Job = "Engineer" }
+printfn "%A" person
+
+let coordinates = (3, 5)
+let info = ("Alice", 25, true)
+let date = (22, 10, 2024)
+let (day, month, year) = date
+printfn "Date: %02d-%02d-%04d" day month year   // 22-10-2024
+let nested = ((1, 2), ("Alice", true))
+let ((a, b), (name, isActive)) = nested         // pattern matching
+let first = fst (fst nested)                    // 1
+let n = fst (snd nested)                        // "Alice"
+let flag = snd (snd nested)                     // true</pre>
+<p>A <b>tuple</b> is ordered, unnamed and fixed in size (good for coordinates, RGB, dates). A <b>record</b> has named fields of possibly different types (a filled form). <mark>fst and snd work only on 2-element tuples.</mark></p></details>
+
+<details><summary>7. Discriminated unions (الاتحادات المميزة)</summary>
+<p>A value is exactly <b>one of</b> several named cases, like a traffic light. Each case may carry data.</p>
+<pre>type ApiResponse =
+    | Success of data: string
+    | Error of message: string
+    | Timeout
+let handleApiResponse response =
+    match response with
+    | Success data -&gt; printfn "Request succeeded with data: %s" data
+    | Error message -&gt; printfn "Request failed with error: %s" message
+    | Timeout -&gt; printfn "Request timed out"
+handleApiResponse (Success "User data loaded")
+handleApiResponse (Error "Network error occurred")
+handleApiResponse Timeout</pre></details>
+
+<details><summary>8. Functions</summary>
+<p>The last expression is returned, with no <code>return</code>. Function names cannot be reassigned: <code>multiply &lt;- fun x -&gt; x + x</code> is an error. Parameter types are inferred: in <code>let f (x: int) = x + 1</code> the annotation is optional.</p>
+<p>A <b>pure</b> function gives the same output for the same input and has no side effects.</p>
+<pre>let multiply x = x * 2                 // multiply 5 = 10
+let inline add x y = x + y             // add 3 5, add 10.0 5.0
+let applyTwice f x = f (f x)           // takes a function
+let increment x = x + 1                // applyTwice increment 5 = 7
+let makeMultiplier factor = fun x -&gt; x * factor  // returns one
+let double = makeMultiplier 2          // double 10 = 20
+let sum = fun x y -&gt; x + y             // lambda: sum 5 7 = 12
+let squares = List.map (fun x -&gt; x * x) [1;2;3;4;5] // [1;4;9;16;25]
+let plus x y = x + y
+let add5 = plus 5                      // partial application
+// add5 10 = 15, add5 20 = 25</pre>
+<p><b>inline</b> copies the body into the call site: less call overhead, and one definition works for int and float. <b>Higher-order</b> functions take or return functions. <b>Currying</b>: a two-argument function is a chain of one-argument functions. <b>Partial application</b>: supply some arguments and get a function back. Lambdas also suit <code>List.filter</code> and <code>List.fold</code>.</p>
+<p>Practice activity from the slides: write inline add, subtract, multiply and divide.</p></details>
+<details><summary>Course links</summary>
+<p>MS Teams code: <b>xf732zy</b></p>
+<p><a href="https://fcihelwanedumy.sharepoint.com/:f:/g/personal/shereen_yehia_fci_capu_edu_eg/IgAB3W0RBVX-TIcGMtBmTgnEAW1HjVQ1JTYb745dGDcMxVc?e=iFAddM">Course drive</a><br><a href="https://www.youtube.com/watch?v=yGzu0iDuMNQ&list=PLdo4fOcmZ0oUFghYOp89baYFBTGxUkC7Z">Video playlist 1</a><br><a href="https://www.youtube.com/watch?v=Teak30_pXHk&list=PLEoMzSkcN8oNiJ67Hd7oRGgD1d4YBxYGC">Video playlist 2</a><br><a href="https://learn.microsoft.com/en-us/dotnet/fsharp/">Microsoft F# docs</a></p></details>
+</section>
+
+<section id="Summary">
+<ul>
+<li><b>Language:</b> functional-first, .NET, interoperates with C#.</li>
+<li><b>Binding:</b> <code>let</code> immutable; <code>mutable</code> + <code>&lt;-</code>.</li>
+<li><b>Control:</b> if/elif/else, for, while, match, rec.</li>
+<li><b>Data:</b> list, array, set, map, tuple, record, union.</li>
+<li><b>Functions:</b> inline, higher-order, lambda, currying, partial application.</li></ul>
+<h3>Compare</h3><div class="t"><table><tr><th>Type</th><th>Syntax</th><th>Key idea</th></tr><tr><td>Array</td><td>[|1;2|]</td><td>fixed, mutable elements</td></tr><tr><td>List</td><td>[1;2]</td><td>immutable linked list</td></tr><tr><td>Set</td><td>set [1;2]</td><td>unique</td></tr><tr><td>Map</td><td>map [("a",1)]</td><td>unique keys</td></tr><tr><td>Tuple</td><td>(1,"a")</td><td>by position</td></tr><tr><td>Record</td><td>{ Age = 1 }</td><td>by name, all fields</td></tr><tr><td>Union</td><td>A | B of int</td><td>one case</td></tr></table></div>
+<h3>Memory triggers</h3><ul>
+<li><b>"Bars make an array":</b> [| |] has bars, [ ] is a list.</li>
+<li><b>"Comma makes a tuple, semicolon separates a list".</b></li>
+<li><b>"Record = AND, union = OR".</b></li>
+<li><b>PIHL</b> for function topics: Partial, Inline, Higher-order, Lambda.</li></ul>
+<h3>Traps</h3><ul>
+<li><code>x = 20</code> compares; <code>x &lt;- 20</code> assigns (mutable only).</li>
+<li><code>[1,2,3]</code> is a list holding one tuple.</li>
+<li><code>Add</code> and <code>Remove</code> on sets and maps return a new one; the original is unchanged.</li>
+<li>A missing map key with <code>.[key]</code> throws.</li></ul>
+<h3>Spaced repetition</h3><p>Review today, then after 1, 3 and 7 days, and the night before. Study in chunks: topics 1–4, then 5–7, then 8. Redo only the questions you missed.</p>
+</section>
+
+<section id="MCQs"><p id="score" aria-live="polite"></p><div id="quiz"></div></section>
+<section id="Written"><p>Answer on paper first, then open.</p><div id="written"></div></section>
+
+<section id="Revision"><h3>Night before the exam</h3>
+<pre>let x = 1            immutable
+let mutable y = 1    y &lt;- 2
+let rec f n = ...    self-call
+let inline f x y     body inserted at call
+fun x -&gt; x * 2       lambda
+f (g x)              apply g, then f
+add 5                partial application
+[|..|] array   [..] list   (a,b) tuple
+set [..]       map [(k,v)]
+match v with | p -&gt; r | _ -&gt; d
+%d int  %s string  %b bool  %f float  %A any</pre>
+<p><b>Outputs:</b> calculate 5 → 30; applyTwice increment 5 → 7; double 10 → 20; add5 10 → 15; factorial 5 → 120.</p>
+<p><b>Definitions:</b> <b>Higher-order:</b> takes or returns a function. <b>Lambda:</b> unnamed function. <b>Tuple:</b> ordered, fixed size. <b>Record:</b> named fields. <b>Map:</b> key-value pairs. <b>unit:</b> no meaningful value.</p>
+<p><mark>Last check:</mark> fst/snd for pairs only; printfn adds a line; no <code>return</code>; y inside a function is not visible outside.</p></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),names=['Explanation','Summary','MCQs','Written','Revision'];
+const nav=$('#nav');
+function show(n){names.forEach(x=>{$('#'+x).classList.toggle('on',x==n)});nav.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==n))}
+names.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.dataset.s=n;b.onclick=()=>show(n);nav.append(b)});
+const th=document.createElement('button');th.textContent='Dark / light';th.onclick=()=>{const r=document.documentElement,d=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark'};nav.append(th);show(names[0]);
+// question, options (first is correct), explanation
+const Q=[
+['Easy: Which keyword binds a value?','let|var|def|const','F# uses let.'],
+['Easy: Which reassigns a mutable y?','y <- 10|y = 10|y := 10|let y <- 10','= only compares here.'],
+['Easy: printfn differs from printf by…','adding a new line|printing only numbers|returning a string|formatting floats','n = new line.'],
+['Easy: Which is an array?','[|1;2|]|[1;2]|(1,2)|{1;2}','Bars mean array.'],
+['Easy: Which specifier prints any type?','%A|%d|%s|%b','%A is general.'],
+['Medium: What is calculate 5 if y = x + 10 and the result is y * 2?','30|20|25|15','(5+10)*2.'],
+['Medium: Values printed by while i < 5 starting at 0?','0 to 4|1 to 5|0 to 5|1 to 4','It stops when i is 5.'],
+['Medium: applyTwice increment 5 gives…','7|6|10|11','5 → 6 → 7.'],
+['Medium: add5 = add 5 is an example of…','partial application|recursion|pattern matching|inlining','One of two arguments is given.'],
+['Medium: What does _ mean in match?','any other value|null|an error|the previous value','Wildcard.'],
+['Medium: Best type for "Success, Error or Timeout"?','discriminated union|tuple|record|array','Exactly one of several cases.'],
+['Medium: List.map (fun x -> x * x) [1;2;3] gives…','[1;4;9]|[2;4;6]|14|[1;2;3]','Each item is squared.'],
+['Medium: A function that does self-calls needs…','rec|inline|mutable|fun','let rec.'],
+['Tricky: let x = 10, then the line x = 20 …','evaluates to false and x stays 10|sets x to 20|declares a new x|makes x mutable','It is a comparison.'],
+['Tricky: fst (1,2,3) …','is a type error|returns 1|returns (1,2)|returns 3','fst takes pairs only.'],
+['Tricky: let s = set [1;2], then s.Add(3). s now holds…','1, 2|1, 2, 3|3|nothing','Add returns a new set.'],
+['Tricky: How many elements in set [1;1;2]?','2|3|1|0','Duplicates are removed.'],
+['Hard: How many elements in [1,2,3]?','1|3|2|0','Commas make one tuple.'],
+['Hard: Type of add 5 where add x y = x + y (ints)?','int -> int|int|int * int|unit','A function awaiting y.'],
+['Hard: Why can one inline add take ints and floats?','it is specialised at each call site|it converts int to float|F# is untyped|it uses mutable','Types are resolved per call.'],
+['Hard: factorial (-1) as written…','never reaches the base case|returns 1|returns -1|will not compile','n only moves further from 0.'],
+['Hard: makeMultiplier is higher-order because it…','returns a function|is recursive|is inline|mutates factor','It returns a lambda.']];
+let score=0,done=0;const up=()=>$('#score').textContent=`Score ${score} of ${done} answered (${Q.length} questions)`;up();
+Q.forEach(([q,o,e],i)=>{const d=document.createElement('div');d.className='q';const h=document.createElement('b');h.textContent=`${i+1}. ${q}`;d.append(h);const a=o.startsWith('[|')?['[|1;2|]','[1;2]','(1,2)','{1;2}']:o.split('|'),p=document.createElement('p');p.hidden=true;p.textContent='Answer: '+a[0]+'. '+e;
+const bs=a.map((t,j)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{if(!p.hidden)return;done++;if(!j)score++;else b.className='no';bs[0].className='ok';p.hidden=false;up()};return b});
+[...bs].sort(()=>Math.random()-.5).forEach(b=>d.append(b));d.append(p);$('#quiz').append(d)});
+const W=[
+['Short: Immutable vs mutable?','An immutable binding (let) cannot change. A mutable one (let mutable) can be reassigned with <-.'],
+['Short: What is scope? Give an example.','The region where a name is visible. y declared inside calculate cannot be used outside it (error FS0039).'],
+['Short: Array vs list?','Array: fixed size, [| |], elements can be changed. List: immutable linked list, [ ], new lists are built from old ones.'],
+['Short: Define an inline function and its benefit.','Marked inline, its body replaces the call at compile time, avoiding call overhead. Useful for small, frequently called functions.'],
+['Short: What is a lambda?','A function without a name, written fun parameters -> expression, often used once, for example with List.map.'],
+['Short: fst/snd vs pattern matching?','fst and snd work only on pairs. Pattern matching unpacks any shape, including nested tuples, and is clearer.'],
+['Long: Compare tuples and records.','Both group values that may differ in type. A tuple is ordered and unnamed: let p = ("Ali", 25). Use it for small groupings such as coordinates. A record has declared, named fields: type Person = { Name: string; Age: int }. Use it for complex data where names improve readability. Tuples are read by pattern or fst/snd, records by field name (person.Name).'],
+['Long: Explain higher-order functions, currying and partial application.','A higher-order function takes or returns functions, giving reusable code. applyTwice f x = f (f x) takes one; makeMultiplier factor returns fun x -> x * factor. Currying treats a multi-argument function as a chain of one-argument functions. Partial application supplies only some arguments: add5 = add 5, so add5 10 = 15.'],
+['Code: Write inline arithmetic functions.','let inline add x y = x + y\nlet inline sub x y = x - y\nlet inline mul x y = x * y\nlet inline div x y = x / y\nInteger division by zero throws an exception.']];
+W.forEach(([q,a])=>{const d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('p');s.textContent=q;p.textContent=a;p.style.whiteSpace='pre-line';d.append(s,p);$('#written').append(d)});
+</script></body></html>
