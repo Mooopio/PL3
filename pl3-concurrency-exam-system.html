@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PL3 Concurrency Exam System</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sticky slim header + pill tabs; one reading column (max 940px); cards by role only (callouts, MCQ, tools). */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --surface2:#eaeef2; --ink:#161b22; --muted:#56606d; --line:#d9dfe6;
+  --accent:#0a6c74; --accent-soft:#d6eef0; --accent-ink:#ffffff;
+  --hl:#ffe58a; --good:#13733a; --good-soft:#dcf2e3; --bad:#b3261e; --bad-soft:#fbe1df;
+  --warn:#8f5400; --warn-soft:#fcebc9; --info:#2748b5; --info-soft:#e1e8fb;
+  --shadow:0 1px 2px rgba(15,25,40,.06),0 8px 24px rgba(15,25,40,.05);
+  --f-body:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-head:'Space Grotesk','Cairo',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1117; --surface:#151b23; --surface2:#1e2630; --ink:#e6eaef; --muted:#9aa6b5; --line:#2a333f;
+    --accent:#4fd8e0; --accent-soft:#11373b; --accent-ink:#04282b;
+    --hl:#6b5a12; --good:#5fe08c; --good-soft:#12301f; --bad:#ff8f86; --bad-soft:#3b1815;
+    --warn:#f6bd55; --warn-soft:#3a2a0c; --info:#9bb6ff; --info-soft:#1a2644;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117; --surface:#151b23; --surface2:#1e2630; --ink:#e6eaef; --muted:#9aa6b5; --line:#2a333f;
+  --accent:#4fd8e0; --accent-soft:#11373b; --accent-ink:#04282b;
+  --hl:#6b5a12; --good:#5fe08c; --good-soft:#12301f; --bad:#ff8f86; --bad-soft:#3b1815;
+  --warn:#f6bd55; --warn-soft:#3a2a0c; --info:#9bb6ff; --info-soft:#1a2644;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.75 var(--f-body);overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+.wrap{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,.fc:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
+.brand h1{margin:0;font:700 1.15rem/1.2 var(--f-head);letter-spacing:-.01em}
+.brand p{margin:0;font-size:.78rem;color:var(--muted);line-height:1.3}
+.actions{display:flex;gap:8px;flex-shrink:0}
+.ibtn{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:6px 14px;font-size:.82rem;font-weight:600}
+.ibtn:hover{border-color:var(--accent)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-block:8px 10px;scrollbar-width:thin}
+.tab{flex:0 0 auto;border:1px solid transparent;background:transparent;border-radius:999px;padding:6px 16px;font-weight:600;font-size:.9rem;color:var(--muted);white-space:nowrap;transition:background .2s,color .2s}
+.tab:hover{color:var(--ink);background:var(--surface2)}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+
+main{padding-block:22px 80px}
+.panel{animation:rise .35s ease both}
+@keyframes rise{from{opacity:.001;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.panel{animation:none}*{transition:none!important;scroll-behavior:auto!important}}
+
+h2.ph{font:700 1.6rem/1.25 var(--f-head);letter-spacing:-.015em;margin:4px 0 6px;text-wrap:balance}
+p.lede{color:var(--muted);margin:0 0 22px;max-width:65ch}
+h3{font:700 1.15rem/1.35 var(--f-head);margin:0}
+h4{font:700 .95rem/1.4 var(--f-head);margin:18px 0 6px;color:var(--accent)}
+p{margin:.55em 0}
+ul,ol{margin:.5em 0;padding-inline-start:1.4em}
+li{margin:.25em 0}
+mark{background:var(--hl);color:inherit;padding:0 .25em;border-radius:4px}
+b,strong{font-weight:700}
+code,.mono{font-family:var(--f-mono);font-size:.88em;background:var(--surface2);padding:.1em .45em;border-radius:6px;direction:ltr;unicode-bidi:isolate}
+.en{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.ltr{direction:ltr;text-align:left}
+.rtl{direction:rtl;text-align:right}
+
+/* collapsible sections */
+details.sec{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 14px;box-shadow:var(--shadow)}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;user-select:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary .num{flex:0 0 auto;min-width:2.1rem;height:2.1rem;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font:700 .9rem var(--f-head)}
+details.sec>summary h3{flex:1;min-width:0;unicode-bidi:plaintext}
+details.sec>summary::after{content:"";flex:0 0 auto;width:9px;height:9px;border-inline-end:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);transition:transform .25s}
+details.sec[open]>summary::after{transform:rotate(-135deg)}
+details.sec[open]>summary{border-bottom:1px solid var(--line)}
+.body{padding:6px 18px 18px}
+.body>*:first-child{margin-top:12px}
+
+/* callouts */
+.box{border-radius:12px;padding:12px 16px;margin:14px 0;border:1px solid var(--line);background:var(--surface2)}
+.box .lbl{display:block;font:700 .72rem/1.2 var(--f-head);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.box p:first-of-type{margin-top:0}.box p:last-child{margin-bottom:0}
+.def{background:var(--info-soft);border-color:transparent}.def .lbl{color:var(--info)}
+.def{direction:ltr;text-align:left;font-size:.98rem}
+.ana{background:var(--accent-soft);border-color:transparent}.ana .lbl{color:var(--accent)}
+.mem{background:var(--warn-soft);border-color:transparent}.mem .lbl{color:var(--warn)}
+.trap{background:var(--bad-soft);border-color:transparent}.trap .lbl{color:var(--bad)}
+.key{background:var(--good-soft);border-color:transparent}.key .lbl{color:var(--good)}
+.x{display:inline-block;font:700 .66rem/1 var(--f-head);letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px;background:var(--surface2);color:var(--muted);border:1px solid var(--line);vertical-align:middle;margin-inline:4px}
+
+/* tables */
+.tw{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.93rem;line-height:1.55}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:start}
+th{background:var(--surface2);font:700 .8rem var(--f-head);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700}
+
+/* grids / chips */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.tile h4{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.88rem;font-weight:600;direction:ltr}
+.chip.a{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;direction:ltr;margin:12px 0}
+.flow .chip{padding:6px 14px}
+.flow i{font-style:normal;color:var(--muted)}
+
+/* svg */
+.fig{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px;overflow-x:auto;direction:ltr}
+.fig svg{display:block;width:100%;min-width:560px;height:auto}
+.fig figcaption{font-size:.82rem;color:var(--muted);text-align:center;margin-top:4px;unicode-bidi:plaintext}
+.sb{fill:var(--surface2);stroke:var(--accent);stroke-width:1.6}
+.sb2{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.6}
+.st{fill:var(--ink);font:700 14px var(--f-head)}
+.sm{fill:var(--muted);font:600 13px var(--f-body)}
+.sl{stroke:var(--ink);stroke-width:1.8;fill:none}
+.sd{stroke:var(--warn);stroke-width:1.8;stroke-dasharray:6 4;fill:none}
+.ah{fill:var(--ink)}.ah2{fill:var(--warn)}
+
+/* taxonomy */
+.tax{direction:ltr;text-align:center;margin:14px 0}
+.tax .root{display:inline-block;background:var(--ink);color:var(--bg);font:700 1rem var(--f-head);padding:8px 26px;border-radius:10px}
+.tax .cols{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-top:14px}
+.tax .col{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tax .n1{display:block;font:700 1rem var(--f-head);color:var(--accent-ink);background:var(--accent);border-radius:8px;padding:6px;margin-bottom:10px}
+.tax .n1.as{background:var(--warn);color:var(--bg)}
+.tax .subs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tax .sub{background:var(--surface2);border-radius:10px;padding:8px;min-width:0}
+.tax .sub b{display:block;font:700 .85rem var(--f-head);margin-bottom:4px}
+.tax ul{list-style:none;margin:0;padding:0;text-align:left}
+.tax li{margin:2px 0;font-family:var(--f-mono);font-size:.85rem;padding:2px 8px;border-radius:6px;background:var(--surface)}
+.tax li.red{background:#d92d20;color:#fff;font-weight:700}
+.tax .rule{margin-top:10px;border:1px dashed var(--muted);border-radius:8px;padding:6px 8px;font-family:var(--f-mono);font-size:.82rem;text-align:left}
+@media (max-width:640px){.tax .cols,.tax .subs{grid-template-columns:1fr}}
+
+/* alphabet strip + tools */
+.strip{overflow-x:auto;direction:ltr;margin:10px 0}
+.strip .r{display:grid;grid-template-columns:repeat(26,minmax(24px,1fr));gap:2px;min-width:680px;margin-bottom:2px}
+.strip .c{font:700 .8rem var(--f-mono);text-align:center;padding:5px 0;border-radius:4px;background:var(--surface2)}
+.strip .r.p .c{background:var(--accent);color:var(--accent-ink)}
+.strip .c.on{outline:2px solid var(--warn);background:var(--hl);color:var(--ink)}
+.tool{background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:16px 0;direction:ltr;text-align:left}
+.tool h4{margin-top:0}
+.tool label{display:block;font-size:.82rem;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.tool input[type=text],.tool textarea{width:100%;font:500 1rem var(--f-mono);padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.tool input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:6px 0}
+.seg button{border:0;background:transparent;padding:6px 16px;font-weight:600;font-size:.88rem}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.out{font:700 1.15rem var(--f-mono);background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:10px;min-height:2.6rem;overflow-wrap:anywhere;margin-top:6px}
+.rails{overflow-x:auto;margin-top:10px}
+.rails .g{display:grid;gap:3px;min-width:max-content}
+.rails .c{width:26px;height:30px;display:grid;place-items:center;font:700 .88rem var(--f-mono);border-radius:6px}
+.rails .t{background:var(--accent);color:var(--accent-ink)}.rails .b{background:var(--warn);color:var(--bg)}.rails .e{background:transparent}
+
+/* mcq */
+.score{z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.score .row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;font-weight:700;font-size:.92rem}
+.pbar{height:7px;background:var(--surface2);border-radius:99px;margin-top:8px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center;direction:ltr}
+.fb{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-weight:600;font-size:.86rem}
+.fb[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;direction:ltr;text-align:left;animation:rise .3s ease both}
+.q.still{animation:none}
+.q .qh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.q .qn{font:700 .85rem var(--f-head);color:var(--muted)}
+.lv{font:700 .68rem/1 var(--f-head);text-transform:uppercase;letter-spacing:.07em;padding:4px 8px;border-radius:999px}
+.lv.easy{background:var(--good-soft);color:var(--good)}.lv.medium{background:var(--info-soft);color:var(--info)}
+.lv.hard{background:var(--warn-soft);color:var(--warn)}.lv.tricky{background:var(--bad-soft);color:var(--bad)}
+.q .qt{font-weight:600;margin:0 0 10px}
+.opt{display:flex;gap:10px;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px;margin:6px 0;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .l{flex:0 0 auto;font:700 .85rem var(--f-mono);color:var(--muted);padding-top:2px}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--good);background:var(--good-soft)}
+.opt.no{border-color:var(--bad);background:var(--bad-soft)}
+.q .ex{margin-top:10px;direction:rtl;text-align:right;display:none}
+.q.done .ex.show{display:block;animation:rise .25s ease both}
+.q .ln{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sm-btn{border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:3px 12px;font-size:.82rem;font-weight:600}
+
+@media (min-width:700px){.score{position:sticky;top:calc(env(safe-area-inset-top,0px) + 124px)}}
+@media (max-width:520px){.brand p{display:none}.brand h1{font-size:1rem}.ibtn{padding:5px 11px;font-size:.78rem}.bar{padding-block:8px}.tabs{padding-block:4px 8px}h2.ph{font-size:1.35rem}.body{padding-inline:14px}}
+
+/* RSA lab + S-Box */
+.lab{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:6px 0 10px}
+.lab input[type=number]{width:100%;font:500 1rem var(--f-mono);padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.steps{margin:10px 0 0;padding:0;list-style:none;direction:ltr;text-align:left}
+.steps li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px dashed var(--line);margin:0;font-size:.95rem}
+.steps li:last-child{border-bottom:0}
+.steps .k{flex:0 0 92px;font:700 .74rem var(--f-head);letter-spacing:.02em;text-transform:none;color:var(--muted)}
+.steps .v{font-family:var(--f-mono);font-size:.9rem;min-width:0;overflow-wrap:anywhere}
+.steps .v b{background:var(--hl);padding:0 .25em;border-radius:4px}
+.steps .bad{color:var(--bad);font-weight:700}
+.sbx{overflow-x:auto;direction:ltr;margin:10px 0}
+.sbx table{min-width:600px;font:600 .82rem var(--f-mono);text-align:center;border-collapse:separate;border-spacing:2px}
+.sbx th{padding:5px 0;background:var(--surface2);color:var(--muted);font:700 .78rem var(--f-mono);text-transform:none;letter-spacing:0;border-radius:4px;border:0}
+.sbx td{padding:5px 0;background:var(--surface2);border:0;border-radius:4px;font-weight:600;cursor:pointer}
+.sbx td:first-child{font-weight:600}
+.sbx td.rw{background:var(--accent-soft)}
+.sbx td.sel{background:var(--accent);color:var(--accent-ink);outline:2px solid var(--warn)}
+.sbx th.on{background:var(--accent);color:var(--accent-ink)}
+
+/* QA additions */
+.code{direction:ltr;text-align:left;font:500 .86rem/1.75 var(--f-mono);background:var(--surface2);border-radius:10px;padding:8px 6px;overflow-x:auto;margin:8px 0}
+.code .cl{display:flex;gap:10px;padding:0 8px;border-radius:6px;white-space:pre;min-width:max-content}
+.code .no{color:var(--muted);flex:0 0 1.5em;text-align:right}
+.code .cx{background:var(--good-soft)}
+.code .cn{opacity:.75}
+.mx{display:grid;grid-template-columns:92px 1fr 1fr;gap:6px;margin:14px 0;direction:ltr;text-align:left;min-width:0}
+.mx .h{display:grid;place-items:center;text-align:center;font:700 .8rem var(--f-head);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--surface2);border-radius:8px;padding:6px}
+.mx .c{border-radius:10px;padding:10px 12px;font-size:.9rem;line-height:1.55;min-width:0}
+.mx .hh{background:var(--bad-soft)}.mx .hl{background:var(--warn-soft)}.mx .lh{background:var(--info-soft)}.mx .ll{background:var(--good-soft)}
+.mx .c b{display:block;font:700 .75rem var(--f-head);letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
+@media (max-width:520px){.mx{grid-template-columns:64px 1fr 1fr}.mx .c{font-size:.8rem;padding:8px}}
+.sts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;direction:ltr}
+.stp{background:var(--surface2);border-radius:12px;padding:12px 14px;margin-top:8px;direction:ltr;text-align:left}
+.stp h5{margin:0 0 4px;font:700 1rem var(--f-head)}
+.stp p{margin:.3em 0}
+.scn{font-weight:600;margin:6px 0 10px;direction:ltr;text-align:left}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:ltr}
+.quad button{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-weight:600;font-size:.88rem;text-align:left}
+.quad button:hover:not(:disabled){border-color:var(--accent)}
+.quad button.ok{border-color:var(--good);background:var(--good-soft)}.quad button.no{border-color:var(--bad);background:var(--bad-soft)}
+.covs{display:flex;flex-wrap:wrap;gap:8px 16px;font-weight:700;margin:8px 0}
+.covs span{background:var(--accent-soft);border-radius:999px;padding:3px 14px}
+.tl{margin:6px 0;padding:0;list-style:none;direction:ltr;text-align:left;font:500 .85rem var(--f-mono)}
+.tl li{padding:2px 0;margin:0}
+.pc{direction:ltr;text-align:left;white-space:pre;overflow-x:auto;font:500 .84rem/1.6 var(--f-mono);background:var(--surface2);border-radius:10px;padding:10px 12px;margin:8px 0}
+.lane{display:flex;gap:2px;direction:ltr;margin:4px 0;align-items:center;font:600 .8rem var(--f-mono)}
+.lane b{flex:0 0 64px;font-weight:600;color:var(--muted)}
+.lane i{flex:1;min-width:0;text-align:center;font-style:normal;border-radius:5px;padding:5px 0}
+.lane .a{background:var(--accent-soft)}.lane .b2{background:var(--warn-soft)}.lane .z{background:var(--surface2);color:var(--muted)}
+.mbx{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;direction:ltr;margin:6px 0}
+.mbx span{background:var(--accent-soft);border-radius:8px;padding:4px 10px;font:600 .82rem var(--f-mono)}
+.lg{direction:ltr;text-align:left;font:500 .82rem/1.6 var(--f-mono);margin:8px 0;padding:0;list-style:none}
+.big{font:700 1.3rem var(--f-head);direction:ltr}
+/* written + flashcards + misc */
+details.wq{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;direction:ltr;text-align:left}
+details.wq>summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:600;display:flex;gap:10px;align-items:flex-start}
+details.wq>summary::-webkit-details-marker{display:none}
+details.wq>summary .mk{flex:0 0 auto;font:700 .72rem var(--f-head);background:var(--accent-soft);color:var(--accent);padding:3px 9px;border-radius:999px;white-space:nowrap}
+details.wq>summary .t{flex:1;min-width:0}
+details.wq[open]>summary{border-bottom:1px solid var(--line)}
+.ans{padding:4px 16px 14px}
+.ans h5{font:700 .8rem var(--f-head);letter-spacing:.06em;text-transform:uppercase;color:var(--good);margin:14px 0 4px}
+.ans pre{white-space:pre;overflow-x:auto;background:var(--surface2);padding:10px 12px;border-radius:10px;font:500 .85rem/1.5 var(--f-mono);margin:8px 0}
+.fcw{perspective:1000px;margin:14px 0}
+.fc{position:relative;min-height:250px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;border-radius:16px}
+.fc.flip{transform:rotateY(180deg)}
+.fc .face{position:absolute;inset:0;overflow:auto;backface-visibility:hidden;border-radius:16px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;box-shadow:var(--shadow)}
+.fc .back{transform:rotateY(180deg);background:var(--accent-soft)}
+.fc .face small{position:absolute;top:10px;inset-inline-start:14px;font:700 .7rem var(--f-head);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fc .face div{font-weight:600;font-size:1.05rem;overflow-wrap:anywhere}
+.fcn{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;direction:ltr}
+.sheet{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));direction:ltr;text-align:left}
+.sheet .tile{box-shadow:var(--shadow)}
+.sheet .tile h4{margin:0 0 6px}
+.sheet ul{padding-inline-start:1.1em;margin:.3em 0}
+.sheet li{margin:.15em 0;font-size:.93rem;line-height:1.55}
+.ck{display:flex;gap:10px;align-items:flex-start;margin:6px 0;direction:ltr;text-align:left}
+.ck input{margin-top:6px;width:18px;height:18px;accent-color:var(--accent);flex:0 0 auto}
+.ck input:checked+span{color:var(--muted);text-decoration:line-through}
+.hide-x .x{display:none}
+</style>
+<style>[hidden]{display:none!important}</style>
+</head>
+<body>
+<div class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand"><h1>Concurrency &amp; Parallel Models</h1><p>PL3 &middot; Lecture 4 &middot; F#</p></div>
+      <div class="actions">
+        <button class="ibtn" id="expandAll" type="button">Expand all</button>
+        <button class="ibtn" id="themeBtn" type="button" aria-label="Toggle dark or light mode">Dark</button>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" data-tab="explain" id="t-explain">1 · Explanation</button>
+      <button class="tab" role="tab" data-tab="summary" id="t-summary">2 · Summary</button>
+      <button class="tab" role="tab" data-tab="memory" id="t-memory">3 · Memory</button>
+      <button class="tab" role="tab" data-tab="mcq" id="t-mcq">4 · MCQs</button>
+      <button class="tab" role="tab" data-tab="written" id="t-written">5 · Written</button>
+      <button class="tab" role="tab" data-tab="revision" id="t-revision">6 · Revision</button>
+    </div>
+  </div>
+</div>
+<main class="wrap">
+<section class="panel" id="p-explain" hidden dir="rtl">
+<h2 class="ph">Phase 1 · Deep Understanding</h2>
+<p class="lede">الملف 3 صفحات (10 sections + exercises + review questions). كل جملة فيه متشرحة، وأي حاجة من برّه الملف عليها علامة <span class="x">extra</span>. الملف نفسه بيحذّر إن مقارنة الـ models مبسّطة، فأنا وضّحت الملاحظات دي في مكانها.</p>
+
+<div class="box key"><span class="lbl">خريطة المادة</span>
+<div class="flow"><span class="chip a">Why concurrency</span><i>→</i><span class="chip">Concurrency vs Parallelism</span><i>→</i><span class="chip">Threads &amp; shared state</span><i>→</i><span class="chip a">Race / Lock</span><i>→</i><span class="chip">CSP</span><i>→</i><span class="chip">Actors</span><i>→</i><span class="chip">Async</span><i>→</i><span class="chip">Choose a model</span></div>
+<p>القصة في جملة: <mark>عندك شغل كتير بيحصل في نفس الوقت. الـ threads بتشارك الذاكرة فبتحتاج locks. الـ CSP والـ Actors بيتجنبوا المشاركة بالـ messages. والـ async بيسيب الـ thread ماستناش I/O. واختيار الـ model بيعتمد على نوع الشغل.</mark></p></div>
+
+<!-- 1 -->
+<details class="sec" open><summary><span class="num">1</span><h3>Why Concurrency Matters <span class="en" style="font-weight:600;color:var(--muted)">(Section 1 + Objectives)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p>Modern systems use <mark>multicore processors, distributed services, real-time interactions, and I/O-heavy applications</mark>. <b>Concurrency</b> helps <mark>responsiveness and throughput</mark>; <b>parallelism</b> can use multiple processing units to <mark>shorten CPU-intensive work</mark>.</p></div>
+<div class="box def"><span class="lbl">Learning objectives</span><ul dir="ltr">
+<li>Distinguish concurrency from parallelism</li>
+<li>Describe thread-based, CSP, Actor, and async/await models</li>
+<li>Use F# <span class="mono">lock</span>, <span class="mono">MailboxProcessor</span>, and <span class="mono">async</span> workflows</li>
+<li>Compare safety, scalability, and performance trade-offs</li></ul></div>
+<div class="box ana"><span class="lbl">تشبيه</span><p>مطعم زحمة: الـ <b>concurrency</b> إنه الشغل يتنظم بحيث الطلبات كلها تمشي (الكاشير مش بيقف مستني الطباخ). الـ <b>parallelism</b> إنك تجيب طباخين تانيين عشان الأكل يخلص أسرع.</p></div>
+</div></details>
+
+<!-- 2 -->
+<details class="sec"><summary><span class="num">2</span><h3>Concurrency vs Parallelism <span class="en" style="font-weight:600;color:var(--muted)">(Section 2)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p><b>Concurrency:</b> multiple tasks make progress over <mark>overlapping time</mark>, potentially <mark>interleaved on one core</mark>.</p>
+<p><b>Parallelism:</b> multiple tasks execute <mark>at the same instant</mark> on different cores or processors.</p>
+<p>Concurrency is <mark>a way of structuring work</mark>; parallelism describes <mark>simultaneous execution</mark>.</p></div>
+<div class="fig"><div class="lane"><b>1 core</b><i class="a">A</i><i class="a">A</i><i class="b2">B</i><i class="b2">B</i><i class="a">A</i><i class="a">A</i><i class="b2">B</i><i class="b2">B</i></div>
+<figcaption dir="ltr">Concurrency (one core): A A | B B | A A | B B — interleaved</figcaption></div>
+<div class="fig"><div class="lane"><b>Core 1</b><i class="a">A</i><i class="a">A</i><i class="a">A</i><i class="a">A</i></div><div class="lane"><b>Core 2</b><i class="b2">B</i><i class="b2">B</i><i class="b2">B</i><i class="b2">B</i></div>
+<figcaption dir="ltr">Parallelism (two cores): A A A A on Core 1, B B B B on Core 2 — at the same instant</figcaption></div>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>Concurrency</th><th>Parallelism</th></tr></thead><tbody>
+<tr><td>Idea</td><td>Tasks make progress over overlapping time</td><td>Tasks run at the same instant</td></tr>
+<tr><td>Needs multiple cores?</td><td>No (can interleave on one core)</td><td>Yes</td></tr>
+<tr><td>What it is</td><td>A way of structuring work</td><td>Simultaneous execution</td></tr>
+<tr><td>Helps</td><td>Responsiveness, throughput</td><td>CPU-intensive work finishes sooner</td></tr></tbody></table></div>
+<div class="box ana"><span class="lbl">تشبيه</span><p><b>Concurrency:</b> باريستا واحد بيجهّز قهوتين بالتبادل (بيحط اللبن على الأولى وهي بتتحضّر يلف يعمل التانية). <b>Parallelism:</b> اتنين باريستا كل واحد على ماكينة، الاتنين شغّالين في نفس اللحظة.</p></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li>Review Q1: <b>أيوه</b>، البرنامج يبقى concurrent من غير parallel (core واحد وtasks متبادلة).</li>
+<li>Concurrency = <b>structure</b>، Parallelism = <b>execution</b>. مش مترادفين.</li>
+</ul></div>
+</div></details>
+
+<!-- 3 -->
+<details class="sec"><summary><span class="num">3</span><h3>Processes, Threads, Shared State <span class="en" style="font-weight:600;color:var(--muted)">(Section 3)</span></h3></summary><div class="body">
+<div class="tw"><table dir="ltr"><thead><tr><th>Term</th><th>Notes wording</th><th>بالمصري</th></tr></thead><tbody>
+<tr><td>Process</td><td>OS-managed execution environment with its <b>own address space</b></td><td>برنامج شغّال له ذاكرته الخاصة</td></tr>
+<tr><td>Thread</td><td>Execution unit inside a process; threads <b>share the process heap</b> but have their <b>own stack</b></td><td>خيط تنفيذ جوّه البروسس، بيشارك الـ heap وليه stack خاص</td></tr>
+<tr><td>Context switch</td><td>Saving one task state and restoring another</td><td>تحفظ حالة task وترجّع حالة task تانية</td></tr>
+<tr><td>Critical section</td><td>Code that accesses shared resources and must be coordinated</td><td>الجزء اللي بيلمس حاجة مشتركة ولازم ينظّم</td></tr></tbody></table></div>
+<p dir="ltr" style="text-align:left">Thread-based concurrency uses <b>shared memory</b> and synchronization tools such as F# <span class="mono">lock</span>, .NET <span class="mono">Monitor</span>, and OS <span class="mono">mutexes</span>.</p>
+<div class="box ana"><span class="lbl">تشبيه</span><p>الـ process زي <b>شقة</b>، والـ threads زي <b>سكان الشقة</b>: كلهم بيشاركوا المطبخ (heap) بس كل واحد ليه أوضته وأدراجه (stack). الـ critical section زي <b>الحمام الواحد</b>: واحد بس يدخل في المرة.</p></div>
+<div class="box mem"><span class="lbl">Trigger</span><p dir="ltr">Heap = <b>shared</b> · Stack = <b>own</b> · Process = <b>own address space</b></p></div>
+</div></details>
+
+<!-- 4 -->
+<details class="sec" open><summary><span class="num">4</span><h3>Race Conditions &amp; Synchronization in F# <span class="en" style="font-weight:600;color:var(--muted)">(Section 4)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p>A <b>race condition</b> arises when a result depends on <mark>unpredictable timing</mark>. Incrementing a shared counter is a <mark>read-modify-write operation, not an atomic action</mark>.</p></div>
+<p>الكود الغلط (الـ slide):</p>
+<pre class="pc">let counter = ref 0
+let incrementUnsafe () =
+    for _ in 1..1000 do
+        counter.Value &lt;- counter.Value + 1</pre>
+<p>الـ <span class="mono">counter.Value + 1</span> فعليًا 3 خطوات: <b>read</b> القيمة، <b>modify</b> (+1)، <b>write</b> النتيجة. لو thread تاني دخل بينهم، واحد من الـ updates بيضيع (lost update).</p>
+<p>الكود الصح باستخدام lock:</p>
+<pre class="pc">let counter = ref 0
+let gate = obj()
+let incrementSafe () =
+    for _ in 1..1000 do
+        lock gate (fun () -&gt;
+            counter.Value &lt;- counter.Value + 1)</pre>
+<ul>
+<li><span class="mono">gate = obj()</span> هو الـ lock object. كل الـ threads لازم تقفل على <b>نفس الـ object</b>.</li>
+<li>الـ lock بيحمي الـ critical section فـ <b>thread واحد بس</b> في المرة بينفّذ الـ update.</li>
+</ul>
+<div class="tool" id="raceTool"><h4>Race Lab · جرّب بنفسك</h4>
+<p dir="ltr" style="text-align:left;margin:4px 0">Two threads each run <span class="mono">counter.Value &lt;- counter.Value + 1</span> once. Counter starts at 0, so the correct result is 2. Click Step T1 / Step T2 in any order.</p>
+<label style="display:flex;gap:8px;align-items:center;direction:ltr;margin:6px 0"><input type="checkbox" id="rcLock"> Use lock gate (fun () -&gt; …)</label>
+<div class="presets"><button class="fb" id="rcT1" type="button">Step T1</button><button class="fb" id="rcT2" type="button">Step T2</button><button class="fb" id="rcRand" type="button">Run random schedule</button><button class="fb" id="rcRst" type="button">Reset</button></div>
+<div class="covs" id="rcState"></div>
+<ul class="lg" id="rcLog"></ul>
+<div id="rcRes" class="box" style="display:none" dir="rtl"></div></div>
+
+<h4>مخاطر تانية للـ threads</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th>Hazard</th><th>Notes wording</th><th>تشبيه</th></tr></thead><tbody>
+<tr><td>Deadlock</td><td>Cyclic waiting on locks</td><td>اتنين عند باب ضيق، كل واحد مستني التاني يعدّي الأول</td></tr>
+<tr><td>Starvation</td><td>A task repeatedly denied progress</td><td>واحد واقف في الطابور وكل مرة حد بيعدّي قدامه</td></tr>
+<tr><td>Livelock</td><td>Tasks remain active but make no useful progress</td><td>اتنين بيتفادوا بعض في الممر، بيتحركوا بس مفيش تقدم</td></tr></tbody></table></div>
+<p dir="ltr" style="text-align:left">OS threads also consume <b>stacks</b> and incur <b>scheduling overhead</b>.</p>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li>Review Q2: <span class="mono">counter.Value + 1</span> مش atomic: read-modify-write، فالـ threads بتتداخل وبتضيع updates.</li>
+<li>الـ lock على <b>object مشترك واحد</b>. لو كل thread عملت lock على object مختلف مفيش حماية <span class="x">extra</span>.</li>
+<li>Deadlock ≠ livelock: في deadlock كله واقف، في livelock كله بيتحرك من غير تقدم.</li>
+<li>مثال النتيجة: 2 threads × 1000 increments، من غير lock ممكن يطلع أقل من 2000 <span class="x">extra</span>.</li>
+</ul></div>
+</div></details>
+
+<!-- 5 -->
+<details class="sec"><summary><span class="num">5</span><h3>CSP: Communicating Sequential Processes <span class="en" style="font-weight:600;color:var(--muted)">(Section 5)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p>CSP is a <mark>formal model introduced by C. A. R. Hoare in 1978</mark>. Concurrent processes coordinate by <mark>communicating over channels</mark> rather than directly manipulating one shared state. The lecture emphasizes <mark>process isolation and synchronous communication</mark>. Message passing can simplify reasoning, although it <mark>does not automatically eliminate all deadlocks</mark>.</p></div>
+<div class="box key"><span class="lbl">ملاحظة مهمة في الملف</span><p dir="ltr" style="text-align:left">F# <span class="mono">MailboxProcessor</span> is presented in the slides as a CSP-like messaging mechanism. It is <b>not a native synchronous CSP channel</b>: posting to its mailbox is <b>asynchronous</b>, and the abstraction is closer to an <b>agent/actor</b>.</p></div>
+<pre class="pc">let printer = MailboxProcessor.Start(fun inbox -&gt;
+    let rec loop () = async {
+        let! msg = inbox.Receive()
+        printfn "Message: %s" msg
+        return! loop ()
+    }
+    loop ())
+printer.Post "Hello"</pre>
+<ul>
+<li><span class="mono">MailboxProcessor.Start</span> بيشغّل agent له mailbox.</li>
+<li><span class="mono">let! msg = inbox.Receive()</span> بيستنى رسالة من غير ما يحجز thread.</li>
+<li><span class="mono">return! loop ()</span> يرجع يستنى الرسالة اللي بعدها.</li>
+<li><span class="mono">printer.Post "Hello"</span> بيبعت وبيكمّل فورًا (asynchronous).</li>
+</ul>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>CSP channel</th><th>F# MailboxProcessor</th></tr></thead><tbody>
+<tr><td>Communication</td><td>Synchronous (sender and receiver meet)</td><td>Post is asynchronous</td></tr>
+<tr><td>Closer to</td><td>Hoare's CSP model</td><td>Agent / actor</td></tr></tbody></table></div>
+<div class="box ana"><span class="lbl">تشبيه</span><p>CSP زي <b>مكالمة تليفون</b>: الاتنين لازم يبقوا على الخط في نفس الوقت. الـ mailbox زي <b>صندوق الجوابات</b>: بتحط الجواب وتمشي والمستلم يقراه لما يفضى.</p></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li>Review Q3: الفرق = channel synchronous، والـ mailbox <b>asynchronous Post</b> وأقرب لـ actor.</li>
+<li>Message passing <b>مش</b> بيلغي الـ deadlock تمامًا.</li>
+<li>Hoare + 1978.</li></ul></div>
+</div></details>
+
+<!-- 6 -->
+<details class="sec"><summary><span class="num">6</span><h3>Actor Model <span class="en" style="font-weight:600;color:var(--muted)">(Section 6)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p>An actor encapsulates <mark>private state, a mailbox, and behavior</mark>. It receives messages and <mark>processes them sequentially</mark>, updating its private state <mark>without exposing it</mark> to other actors. Actors can be organized for <mark>scalability and fault tolerance</mark>; <mark>supervision is a feature of some actor frameworks</mark>, not an automatic property of every F# MailboxProcessor.</p></div>
+<pre class="pc">type CounterMessage = Increment | Get of AsyncReplyChannel&lt;int&gt;
+let counterActor = MailboxProcessor.Start(fun inbox -&gt;
+    let rec loop count = async {
+        let! message = inbox.Receive()
+        match message with
+        | Increment -&gt; return! loop (count + 1)
+        | Get reply -&gt;
+            reply.Reply count
+            return! loop count
+    }
+    loop 0)
+counterActor.Post Increment
+let count = counterActor.PostAndReply Get</pre>
+<ul>
+<li>الـ <b>state</b> محمول في الـ recursive parameter <span class="mono">count</span>. مفيش variable مشترك.</li>
+<li><span class="mono">return! loop (count + 1)</span> بيبدأ iteration جديدة بـ <b>immutable state value</b> جديدة.</li>
+<li>الـ <span class="mono">Get</span> بيرد عن طريق <span class="mono">AsyncReplyChannel</span>.</li>
+<li><span class="mono">Post Increment</span> = fire-and-forget. <span class="mono">PostAndReply Get</span> = بيبعت وبيستنى الرد.</li></ul>
+<div class="tool" id="actorTool"><h4>Actor Lab · الـ mailbox والـ state</h4>
+<p dir="ltr" style="text-align:left;margin:4px 0">Post messages, then process them one at a time. Decrement is Exercise 1 from the lecture.</p>
+<div class="presets"><button class="fb" id="acInc" type="button">Post Increment</button><button class="fb" id="acDec" type="button">Post Decrement</button><button class="fb" id="acGet" type="button">PostAndReply Get</button><button class="fb" id="acStep" type="button">Process next message</button><button class="fb" id="acRst" type="button">Reset</button></div>
+<label>Mailbox (first in, first out)</label><div class="mbx" id="acBox"></div>
+<div class="covs"><span id="acCount">count = 0</span><span id="acReply">last reply: –</span></div>
+<ul class="lg" id="acLog"></ul></div>
+<div class="box ana"><span class="lbl">تشبيه</span><p>الـ actor زي <b>موظف استقبال</b> ليه مكتب خاص (private state) وصندوق طلبات (mailbox). بيخلّص طلب ورا طلب. محدش يدخل يعدّل الدفتر بتاعه، لازم يبعتله رسالة.</p></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li>Review Q4: بنستخدم recursive loop بـ <span class="mono">count</span> parameter عشان الـ state يتحمل من iteration للتانية من غير mutable shared variable.</li>
+<li><b>Supervision</b> مش automatic في MailboxProcessor.</li>
+<li>الـ actor بيعالج الرسائل <b>واحدة واحدة</b>، فمفيش race جوّه الـ state.</li></ul></div>
+</div></details>
+
+<!-- 7 -->
+<details class="sec"><summary><span class="num">7</span><h3>Async/Await &amp; Cooperative Multitasking <span class="en" style="font-weight:600;color:var(--muted)">(Section 7)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p>Asynchronous workflows are especially useful for <mark>I/O-bound tasks</mark> that spend time waiting for network, file, or database operations. A suspended async workflow <mark>does not need to occupy a dedicated blocked thread</mark>. Async execution is <mark>not the same thing as CPU parallelism</mark>.</p></div>
+<pre class="pc">open System.Net.Http
+let fetchAsync url = async {
+    use client = new HttpClient()
+    printfn "Fetching %s..." url
+    let! html =
+        client.GetStringAsync(url) |&gt; Async.AwaitTask
+    printfn "Fetched %d characters" html.Length
+    return html.Length
+}
+// Example: Async.RunSynchronously (fetchAsync "https://example.com")</pre>
+<div class="tw"><table dir="ltr"><thead><tr><th>Keyword</th><th>Meaning</th></tr></thead><tbody>
+<tr><td class="mono">async { }</td><td>defines the workflow</td></tr>
+<tr><td class="mono">let!</td><td>awaits an asynchronous result</td></tr>
+<tr><td class="mono">return</td><td>supplies the result</td></tr>
+<tr><td class="mono">use</td><td>disposes the HttpClient when the workflow exits</td></tr></tbody></table></div>
+<p dir="ltr" style="text-align:left">A workflow is <b>a description of computation until started or run</b> (e.g. <span class="mono">Async.RunSynchronously</span>).</p>
+<div class="box ana"><span class="lbl">تشبيه</span><p>بتطلب أكل من الدليفري وبدل ما تقف على الباب مستني، بتكمّل شغلك ولما الجرس يرن ترجع تاخده. ده الـ <b>await</b>: ماحجزتش thread واقف. لو عايز الأكل يتحضّر أسرع من غير I/O (CPU شغل) محتاج طباخين أكتر، يعني parallelism.</p></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li>Review Q5: <b>لأ</b>، الـ async مش بيستخدم multiple cores تلقائيًا. هو للـ I/O waiting.</li>
+<li>الـ workflow مش بيشتغل لما تعرّفه، بيشتغل لما <b>تبدأه</b>.</li>
+<li>الملف بيقول: async workflows ممكن تشتغل فوق thread pools <span class="x">من القسم 8</span>.</li></ul></div>
+</div></details>
+
+<!-- 8 -->
+<details class="sec"><summary><span class="num">8</span><h3>Comparing the Four Models <span class="en" style="font-weight:600;color:var(--muted)">(Section 8)</span></h3></summary><div class="body">
+<div class="tw"><table dir="ltr"><thead><tr><th>Model</th><th>Coordination</th><th>Typical strength</th><th>Primary risk / cost</th></tr></thead><tbody>
+<tr><td>Threads</td><td>Shared memory + locks</td><td>CPU work; low-level control</td><td>Races, deadlocks, overhead</td></tr>
+<tr><td>CSP</td><td>Channel communication</td><td>Explicit coordination</td><td>Channel blocking / design</td></tr>
+<tr><td>Actors</td><td>Mailbox messages</td><td>Isolated state, scalable agents</td><td>Mailbox growth, messaging cost</td></tr>
+<tr><td>Async/await</td><td>Suspension / continuations</td><td>I/O concurrency</td><td>Blocking calls, error handling</td></tr></tbody></table></div>
+<div class="box key"><span class="lbl">تحفّظ الملف</span><p dir="ltr" style="text-align:left">The lecture presents a <b>simplified</b> safety/scalability comparison. In practice, these models <b>overlap</b>: async workflows may run on thread pools; actors can be backed by threads; CSP implementations vary; and correct synchronization can make thread-based designs safe.</p></div>
+<div class="box mem"><span class="lbl">Trigger</span><p dir="ltr">Threads = <b>locks</b> · CSP = <b>channels</b> · Actors = <b>mailboxes</b> · Async = <b>continuations</b></p></div>
+</div></details>
+
+<!-- 9 -->
+<details class="sec"><summary><span class="num">9</span><h3>Applications &amp; Model Selection <span class="en" style="font-weight:600;color:var(--muted)">(Section 9)</span></h3></summary><div class="body">
+<div class="tw"><table dir="ltr"><thead><tr><th>Situation</th><th>Choice</th></tr></thead><tbody>
+<tr><td>CPU-bound</td><td>Threads or parallel computation</td></tr>
+<tr><td>Network-bound</td><td>Async workflows or message-passing channels</td></tr>
+<tr><td>Independent stateful components</td><td>Actors</td></tr>
+<tr><td>Distributed communication</td><td>CSP-inspired designs or actor systems</td></tr></tbody></table></div>
+<p dir="ltr" style="text-align:left">Choose according to: <b>safety requirements, throughput, latency, resource budgets, maintainability</b>.</p>
+<h4>Case studies</h4>
+<ul dir="ltr" style="text-align:left"><li><b>Erlang / WhatsApp</b> → actor-style systems</li><li><b>Go cloud services</b> → CSP-inspired goroutines and channels</li><li><b>F# web crawlers</b> → concurrent non-blocking downloads</li></ul>
+<div class="tool" id="pickTool"><h4>Model Picker · اختار الـ model المناسب</h4>
+<p class="scn" id="pkQ"></p><div class="quad" id="pkOpts"></div><div id="pkFb" class="box" style="margin-top:10px;display:none" dir="rtl"></div>
+<div class="fcn" style="margin-top:8px;justify-content:space-between"><span id="pkScore" class="sm-btn" style="border:0;background:none"></span><button class="fb" id="pkNext" type="button">Next scenario</button></div></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li>Review Q6: web crawler ← <b>async workflows</b> (network-bound، تحميلات non-blocking). ده نفس الـ case study في الملف.</li>
+<li>CPU-bound مش للـ async. Async للـ I/O.</li></ul></div>
+</div></details>
+
+<!-- 10 -->
+<details class="sec"><summary><span class="num">10</span><h3>Practice Exercises &amp; Review Questions <span class="en" style="font-weight:600;color:var(--muted)">(Section 10)</span></h3></summary><div class="body">
+<h4>Exercise 1: counter actor with Increment, Decrement, Get</h4>
+<p><span class="x">extra</span> الحل (من عندي):</p>
+<pre class="pc">type CounterMessage =
+    | Increment
+    | Decrement
+    | Get of AsyncReplyChannel&lt;int&gt;
+
+let counterActor = MailboxProcessor.Start(fun inbox -&gt;
+    let rec loop count = async {
+        let! message = inbox.Receive()
+        match message with
+        | Increment -&gt; return! loop (count + 1)
+        | Decrement -&gt; return! loop (count - 1)
+        | Get reply -&gt;
+            reply.Reply count
+            return! loop count
+    }
+    loop 0)</pre>
+<h4>Exercise 2: producer-consumer with MailboxProcessor + backpressure</h4>
+<p><span class="x">extra</span> الفكرة: producer بيبعت للـ mailbox، consumer (agent) بيعالج. المشكلة: لو الـ producer أسرع، الـ mailbox <b>بيكبر من غير حد</b> (mailbox growth، المخاطرة المذكورة في الجدول). الـ <b>backpressure</b> يعني تبطّئ الـ producer: مثلًا بـ <span class="mono">PostAndAsyncReply</span> (الـ producer يستنى تأكيد قبل ما يبعت التالي) أو تحدّد حجم الطابور.</p>
+<pre class="pc">type Msg = Work of int * AsyncReplyChannel&lt;unit&gt;
+let consumer = MailboxProcessor.Start(fun inbox -&gt;
+    let rec loop () = async {
+        let! (Work (n, ack)) = inbox.Receive()
+        printfn "Processing %d" n
+        ack.Reply ()
+        return! loop ()
+    }
+    loop ())
+let producer = async {
+    for i in 1..10 do
+        do! consumer.PostAndAsyncReply(fun ch -&gt; Work (i, ch))
+}</pre>
+<h4>Exercise 3: async downloader with Async.Parallel vs sequential</h4>
+<p><span class="x">extra</span> نفس <span class="mono">fetchAsync</span> بس بتشغّل كذا URL مع بعض:</p>
+<pre class="pc">let urls = [ "https://example.com"; "https://example.org" ]
+// parallel
+urls |&gt; List.map fetchAsync |&gt; Async.Parallel |&gt; Async.RunSynchronously
+// sequential
+urls |&gt; List.map (fetchAsync &gt;&gt; Async.RunSynchronously)</pre>
+<p>الـ parallel وقته تقريبًا أطول طلب واحد، والـ sequential مجموع الأوقات كلها، لأن الـ downloads I/O-bound.</p>
+<h4>Review questions: الإجابات القصيرة</h4>
+<ol>
+<li>Concurrent من غير parallel؟ <b>أيوه</b>: core واحد وtasks متبادلة تتقدّم في وقت متداخل.</li>
+<li>ليه <span class="mono">counter.Value + 1</span> unsafe؟ لأنه read-modify-write مش atomic، فتداخل threads بيضيّع updates.</li>
+<li>Channel vs mailbox؟ CSP channel synchronous، والـ F# mailbox الـ Post بتاعه asynchronous وأقرب لـ agent/actor.</li>
+<li>ليه recursive loop بـ count؟ عشان الـ state يتحمل كـ immutable value من iteration لـ iteration من غير مشاركة.</li>
+<li>الـ async بيستخدم cores كتير تلقائيًا؟ <b>لأ</b>. هو لـ I/O waiting مش CPU parallelism.</li>
+<li>Web crawler؟ <b>Async workflows</b> (network-bound، non-blocking).</li></ol>
+</div></details>
+
+<!-- 11 -->
+<details class="sec"><summary><span class="num">11</span><h3>How Everything Connects</h3></summary><div class="body">
+<ul>
+<li><b>Concurrency</b> بتنظّم الشغل، <b>parallelism</b> بينفّذه في نفس اللحظة.</li>
+<li>الـ <b>threads</b> بتشارك الـ heap ← محتاجة <b>locks</b> ← مخاطر: race, deadlock, starvation, livelock.</li>
+<li><b>CSP</b> و<b>Actors</b> بيشيلوا المشاركة بالـ messages (channel synchronous، mailbox asynchronous).</li>
+<li>الـ <b>async</b> بيحل مشكلة الانتظار في الـ I/O من غير thread محجوز.</li>
+<li>الاختيار حسب نوع الشغل: CPU ← threads · network ← async / channels · stateful independent ← actors.</li>
+<li>الـ models <b>بتتداخل</b> عمليًا (async على thread pool، actors على threads).</li></ul>
+</div></details>
+
+<!-- 12 -->
+<details class="sec"><summary><span class="num">12</span><h3>High-Yield Details Exams Love</h3></summary><div class="body">
+<ol>
+<li>Concurrency = overlapping time (ممكن core واحد). Parallelism = same instant, multiple cores.</li>
+<li>Process = own address space. Thread = shared heap, own stack.</li>
+<li>Critical section = code that accesses shared resources.</li>
+<li>Race condition = result depends on unpredictable timing. Counter increment = read-modify-write.</li>
+<li>F# <span class="mono">lock gate (fun () -&gt; …)</span>. Tools: lock, Monitor, mutexes.</li>
+<li>Deadlock (cyclic wait) · Starvation (repeatedly denied) · Livelock (active, no progress).</li>
+<li>CSP = Hoare, <b>1978</b>، communicating over channels. MailboxProcessor مش native synchronous CSP.</li>
+<li>Actor = private state + mailbox + behavior، sequential processing. Supervision مش automatic.</li>
+<li>Actor counter: <span class="mono">loop count</span>، <span class="mono">return! loop (count + 1)</span>، <span class="mono">AsyncReplyChannel</span>.</li>
+<li>Async: <span class="mono">async { }</span>, <span class="mono">let!</span>, <span class="mono">return</span>, <span class="mono">use</span>. للـ I/O-bound. مش CPU parallelism.</li>
+<li>Case studies: Erlang/WhatsApp (actors) · Go (CSP) · F# crawlers (async).</li></ol>
+</div></details>
+</section>
+<section class="panel" id="p-summary" hidden dir="rtl">
+<h2 class="ph">Phase 2 · Smart Summary</h2>
+<p class="lede">High-yield فقط. الكلمات المهمة bold، وكل جزء ليه <b>Memory trigger</b>.</p>
+
+<details class="sec" open><summary><span class="num">1</span><h3>Concurrency vs Parallelism</h3></summary><div class="body">
+<ul>
+<li><b>Concurrency</b> = tasks تتقدّم في <b>وقت متداخل</b> (ممكن interleaved على <b>core واحد</b>) · <b>way of structuring work</b></li>
+<li><b>Parallelism</b> = tasks تنفّذ <b>في نفس اللحظة</b> على cores مختلفة · <b>simultaneous execution</b></li>
+<li>Concurrency ← <b>responsiveness + throughput</b> · Parallelism ← <b>CPU-intensive</b> أسرع</li>
+</ul>
+<div class="box mem"><span class="lbl">Trigger</span>باريستا واحد بيبدّل بين قهوتين = concurrency. اتنين باريستا = parallelism.</div>
+</div></details>
+
+<details class="sec"><summary><span class="num">2</span><h3>Process · Thread · Shared state</h3></summary><div class="body">
+<ul>
+<li><b>Process</b>: own <b>address space</b></li>
+<li><b>Thread</b>: جوّه process · <b>shared heap</b> · <b>own stack</b></li>
+<li><b>Context switch</b>: save state ثم restore state تاني</li>
+<li><b>Critical section</b>: code بيلمس shared resource ولازم يتنظّم</li>
+<li>Tools: <b>F# lock</b> · <b>.NET Monitor</b> · <b>OS mutexes</b></li></ul>
+</div></details>
+
+<details class="sec"><summary><span class="num">3</span><h3>Race &amp; Lock</h3></summary><div class="body">
+<ul>
+<li><b>Race condition</b> = النتيجة بتعتمد على <b>unpredictable timing</b></li>
+<li>Increment = <b>read-modify-write</b> (مش atomic)</li>
+<li>الحل: <span class="mono">lock gate (fun () -&gt; counter.Value &lt;- counter.Value + 1)</span></li>
+<li><b>Deadlock</b> (cyclic wait) · <b>Starvation</b> (repeatedly denied) · <b>Livelock</b> (active, no progress)</li>
+<li>OS threads = stacks + scheduling overhead</li></ul>
+<div class="box mem"><span class="lbl">Trigger</span>الحمام الواحد: lock = المفتاح. Deadlock = اتنين كل واحد ماسك مفتاح وعايز التاني.</div>
+</div></details>
+
+<details class="sec"><summary><span class="num">4</span><h3>CSP</h3></summary><div class="body">
+<ul>
+<li><b>Hoare, 1978</b> · formal model · processes بتتواصل عبر <b>channels</b></li>
+<li><b>Process isolation + synchronous communication</b></li>
+<li>بيبسّط التفكير بس <b>مش بيلغي كل الـ deadlocks</b></li>
+<li><b>MailboxProcessor</b> = CSP-like في الـ slides، لكن <b>Post asynchronous</b> فهو أقرب لـ <b>agent/actor</b></li></ul>
+</div></details>
+
+<details class="sec"><summary><span class="num">5</span><h3>Actors</h3></summary><div class="body">
+<ul>
+<li>Actor = <b>private state + mailbox + behavior</b></li>
+<li>بيعالج الرسائل <b>sequentially</b> ومش بيكشف الـ state</li>
+<li>Scalability + fault tolerance · <b>supervision</b> في بعض frameworks مش كل MailboxProcessor</li>
+<li><span class="mono">loop count</span> · <span class="mono">return! loop (count + 1)</span> · <span class="mono">Get of AsyncReplyChannel&lt;int&gt;</span> · <span class="mono">PostAndReply Get</span></li></ul>
+</div></details>
+
+<details class="sec"><summary><span class="num">6</span><h3>Async/await</h3></summary><div class="body">
+<ul>
+<li>للـ <b>I/O-bound</b> (network, file, database)</li>
+<li>الـ workflow المعلّق <b>مش محتاج blocked thread</b></li>
+<li><b>مش</b> CPU parallelism</li>
+<li><span class="mono">async { }</span> يعرّف · <span class="mono">let!</span> يستنى · <span class="mono">return</span> يرجّع · <span class="mono">use</span> يعمل dispose</li>
+<li>Workflow = <b>description</b> لحد ما يتشغّل</li></ul>
+</div></details>
+
+<details class="sec"><summary><span class="num">7</span><h3>Comparison &amp; Selection</h3></summary><div class="body">
+<div class="tw"><table dir="ltr"><thead><tr><th>Model</th><th>Coordination</th><th>Strength</th><th>Risk</th></tr></thead><tbody>
+<tr><td>Threads</td><td>Shared memory + locks</td><td>CPU work</td><td>Races, deadlocks, overhead</td></tr>
+<tr><td>CSP</td><td>Channels</td><td>Explicit coordination</td><td>Channel blocking</td></tr>
+<tr><td>Actors</td><td>Mailbox messages</td><td>Isolated state, scalable</td><td>Mailbox growth</td></tr>
+<tr><td>Async</td><td>Suspension</td><td>I/O concurrency</td><td>Blocking calls, error handling</td></tr></tbody></table></div>
+<ul><li>CPU-bound ← threads/parallel · Network-bound ← async/channels · Stateful independent ← actors · Distributed ← CSP-inspired / actors</li>
+<li>Erlang/WhatsApp · Go · F# crawlers</li></ul>
+</div></details>
+</section>
+
+<section class="panel" id="p-memory" hidden dir="rtl">
+<h2 class="ph">Phase 3 · Memory Optimization</h2>
+<p class="lede">Chunking، mnemonics، جداول مقارنة، فخاخ، وخطة Spaced Repetition. اقفل الصفحة وجرّب تكتب كل chunk من دماغك قبل ما تراجع.</p>
+
+<details class="sec" open><summary><span class="num">1</span><h3>Chunking · 6 chunks</h3></summary><div class="body">
+<div class="tw"><table dir="ltr"><thead><tr><th>Chunk</th><th>What</th><th>Content</th></tr></thead><tbody>
+<tr><td>A · Concepts</td><td>2 + 4</td><td>Concurrency vs Parallelism · Process, Thread, Context switch, Critical section</td></tr>
+<tr><td>B · Hazards</td><td>1 + 3</td><td>Race condition · Deadlock, Starvation, Livelock</td></tr>
+<tr><td>C · CSP</td><td>3</td><td>Hoare 1978 · channels · MailboxProcessor ≠ native CSP</td></tr>
+<tr><td>D · Actor</td><td>3</td><td>private state · mailbox · behavior</td></tr>
+<tr><td>E · Async</td><td>4</td><td>async · let! · return · use</td></tr>
+<tr><td>F · Choose</td><td>4 models</td><td>Threads · CSP · Actors · Async</td></tr>
+</tbody></table></div>
+<div class="box mem"><span class="lbl">Master code</span><p dir="ltr" class="mono" style="display:block;background:none;padding:0;font-size:1.1rem">2+4 – 1+3 – 3 – 3 – 4 – 4</p></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">2</span><h3>Mnemonics</h3></summary><div class="body">
+<div class="grid">
+<div class="tile"><h4>Four models</h4><p dir="ltr"><b>T</b>ea <b>C</b>ools <b>A</b>fter <b>A</b>ction → Threads · CSP · Actors · Async</p></div>
+<div class="tile"><h4>Coordination</h4><p dir="ltr">Threads = <b>L</b>ocks · CSP = <b>C</b>hannels · Actors = <b>M</b>ailboxes · Async = <b>C</b>ontinuations</p><p>"<b>L</b>ove <b>C</b>offee <b>M</b>ore <b>C</b>old"</p></div>
+<div class="tile"><h4>Thread memory</h4><p dir="ltr"><b>H</b>eap = <b>H</b>ouse (shared) · <b>S</b>tack = <b>S</b>uitcase (own)</p></div>
+<div class="tile"><h4>Hazards</h4><p dir="ltr"><b>D</b>ead = <b>D</b>ead stop (all waiting)<br><b>S</b>tarve = <b>S</b>topped out<br><b>L</b>ive = <b>L</b>ots of motion, nothing done</p></div>
+<div class="tile"><h4>Race</h4><p dir="ltr"><b>R</b>ead → <b>M</b>odify → <b>W</b>rite = "<b>R</b>un <b>M</b>y <b>W</b>ork" ثلاث خطوات مش خطوة</p></div>
+<div class="tile"><h4>Async keywords</h4><p dir="ltr"><b>async</b> define · <b>let!</b> wait · <b>return</b> give · <b>use</b> dispose</p></div>
+<div class="tile"><h4>CSP year</h4><p dir="ltr">Hoare <b>1978</b> · "<b>19-78</b>: C.S.P. = <b>C</b>hannels, <b>S</b>ynchronous, <b>P</b>rocesses"</p></div>
+<div class="tile"><h4>Selection</h4><p dir="ltr">CPU → threads · Net → async · State → actors · Dist → CSP/actors</p></div>
+</div></div></details>
+
+<details class="sec"><summary><span class="num">3</span><h3>Comparison Tables</h3></summary><div class="body">
+<h4>Concurrency vs Parallelism</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>Concurrency</th><th>Parallelism</th></tr></thead><tbody>
+<tr><td>Time</td><td>Overlapping</td><td>Same instant</td></tr><tr><td>Cores</td><td>One is enough</td><td>Multiple</td></tr><tr><td>Nature</td><td>Structuring work</td><td>Simultaneous execution</td></tr></tbody></table></div>
+<h4>Process vs Thread</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>Process</th><th>Thread</th></tr></thead><tbody>
+<tr><td>Memory</td><td>Own address space</td><td>Shares process heap</td></tr><tr><td>Stack</td><td>Own</td><td>Own per thread</td></tr></tbody></table></div>
+<h4>CSP channel vs F# mailbox</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>CSP channel</th><th>MailboxProcessor</th></tr></thead><tbody>
+<tr><td>Send</td><td>Synchronous</td><td>Post is asynchronous</td></tr><tr><td>Resembles</td><td>Hoare's CSP</td><td>Agent / actor</td></tr></tbody></table></div>
+<h4>Hazards</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>Deadlock</th><th>Starvation</th><th>Livelock</th></tr></thead><tbody>
+<tr><td>Meaning</td><td>Cyclic waiting on locks</td><td>Repeatedly denied progress</td><td>Active but no useful progress</td></tr><tr><td>Tasks are</td><td>Blocked</td><td>Waiting unfairly</td><td>Running</td></tr></tbody></table></div>
+<h4>Async vs Parallel</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>Async</th><th>Parallel</th></tr></thead><tbody>
+<tr><td>Best for</td><td>I/O-bound waiting</td><td>CPU-bound work</td></tr><tr><td>Uses many cores?</td><td>Not automatically</td><td>Yes</td></tr></tbody></table></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">4</span><h3>Common Mistakes &amp; Traps</h3></summary><div class="body">
+<div class="box trap"><span class="lbl">اتحذّر</span><ol>
+<li>تفتكر concurrency = parallelism.</li>
+<li>تفتكر الـ increment عملية <b>atomic</b>. هي read-modify-write.</li>
+<li>تقول الـ threads بتشارك الـ stack. بتشارك الـ <b>heap</b> وليها stack خاص.</li>
+<li>تفتكر message passing بيمنع كل الـ deadlocks.</li>
+<li>تقول MailboxProcessor = CSP channel حقيقي. هو asynchronous وأقرب لـ actor.</li>
+<li>تفتكر supervision automatic في كل MailboxProcessor.</li>
+<li>تقول async بيستخدم كل الـ cores. لأ، هو للـ I/O.</li>
+<li>تفتكر الـ async workflow بيشتغل أول ما تعرّفه. بيشتغل لما يتبدأ.</li>
+<li>تلخبط livelock بـ deadlock.</li>
+<li>تنسى إن الـ lock لازم على <b>نفس الـ object</b>.</li>
+<li>تفتكر جدول المقارنة حقيقة مطلقة. الملف نفسه بيقول مبسّط والـ models بتتداخل.</li></ol></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">5</span><h3>Spaced Repetition · جدول المراجعة</h3></summary><div class="body">
+<div class="tw"><table dir="ltr"><thead><tr><th>When</th><th>What to do</th><th>Time</th></tr></thead><tbody>
+<tr><td>Day 0</td><td>اقرا Explanation مرة، وبعدين اكتب الفرق بين concurrency و parallelism والـ 4 models من الذاكرة.</td><td>45 min</td></tr>
+<tr><td>Day 1</td><td>جرّب Race Lab و Actor Lab، وبعدين Flashcards وأول 20 MCQ.</td><td>30 min</td></tr>
+<tr><td>Day 3</td><td>اكتب الـ counter actor من غير ما تبص (مع Decrement) وكود الـ lock.</td><td>30 min</td></tr>
+<tr><td>Day 7</td><td>كل الـ MCQs (Hard + Tricky أولًا) + الـ Long questions.</td><td>40 min</td></tr>
+<tr><td>Day 14</td><td>Revision Sheet + اللي غلطت فيه بس.</td><td>20 min</td></tr>
+<tr><td>Night before</td><td>Night-before cheat sheet مرة، وبعدين نوم.</td><td>15 min</td></tr>
+</tbody></table></div>
+<div class="box key"><span class="lbl">Active Recall</span><p>اسأل نفسك: "إيه الفرق بين channel و mailbox؟ ليه الـ increment مش آمن؟ إمتى أستخدم async بدل threads؟" وبعدين تأكد.</p></div>
+</div></details>
+
+<details class="sec" open><summary><span class="num">6</span><h3>Flashcards</h3></summary><div class="body">
+<p>اضغط على الكارت عشان يتقلب. استخدم "Mark Hard" للكروت اللي غلطت فيها عشان تراجعها تاني.</p>
+<div class="fcn" style="justify-content:space-between;margin-bottom:4px"><span id="fcCount" class="sm-btn" style="border:0;background:none"></span><span><button class="sm-btn" id="fcFilter" type="button" aria-pressed="false">Show only Hard</button></span></div>
+<div class="fcw"><div class="fc" id="fc" tabindex="0" role="button" aria-label="Flashcard, press to flip">
+<div class="face front" dir="auto"><small>Question</small><div id="fcQ"></div></div>
+<div class="face back" dir="auto"><small>Answer</small><div id="fcA"></div></div></div></div>
+<div class="fcn"><button class="fb" id="fcPrev" type="button">Prev</button><button class="fb" id="fcHard" type="button" aria-pressed="false">Mark Hard</button><button class="fb" id="fcShuf" type="button">Shuffle</button><button class="fb" id="fcNext" type="button">Next</button></div>
+</div></details>
+</section>
+<section class="panel" id="p-mcq" hidden>
+<h2 class="ph">Phase 4 · MCQs <span class="x" style="font-size:.7rem">40 questions</span></h2>
+<p class="lede" dir="rtl">اضغط على اختيار عشان تشوف الإجابة والتفسير. الاختيارات بتتخلط كل مرة. <span class="x">extra</span> معناها السؤال بيعتمد على معلومة من برّه الملف.</p>
+<div class="score" id="score"><div class="row"><span id="sAns">Answered 0 / 40</span><span id="sOk">Correct 0</span><span id="sAcc">Accuracy –</span></div><div class="pbar"><i id="sBar"></i></div></div>
+<div class="ctrls" role="group" aria-label="Filters">
+<button class="fb" data-lv="all" aria-pressed="true">All</button><button class="fb" data-lv="easy" aria-pressed="false">Easy</button><button class="fb" data-lv="medium" aria-pressed="false">Medium</button><button class="fb" data-lv="hard" aria-pressed="false">Hard</button><button class="fb" data-lv="tricky" aria-pressed="false">Tricky</button>
+<span style="flex:1"></span><button class="fb" id="mShuf" type="button">Shuffle</button><button class="fb" id="mReveal" type="button" aria-pressed="false">Show all answers</button><button class="fb" id="mReset" type="button">Reset</button></div>
+<div id="mList"></div>
+<div class="box key" id="mDone" hidden dir="rtl"><span class="lbl">Result</span><p id="mDoneTxt"></p></div>
+</section>
+
+<section class="panel" id="p-written" hidden>
+<h2 class="ph">Phase 4 · Written Questions</h2>
+<p class="lede" dir="rtl">اكتب إجابتك الأول على ورقة، وبعدين افتح الـ model answer وقارن. الإجابات بالإنجليزي بصيغة الامتحان.</p>
+
+<h3 style="margin:18px 0 10px">Short-answer questions</h3>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S1. Differentiate between concurrency and parallelism.</span></summary><div class="ans"><h5>Model answer</h5>
+<p><b>Concurrency:</b> multiple tasks make progress over overlapping time, potentially interleaved on one core. It is a way of structuring work.</p>
+<p><b>Parallelism:</b> multiple tasks execute at the same instant on different cores or processors. It describes simultaneous execution.</p></div></details>
+
+<details class="wq"><summary><span class="mk">2 marks</span><span class="t">S2. Can a program be concurrent without being parallel? Explain.</span></summary><div class="ans"><h5>Model answer</h5>
+<p>Yes. On a single core, tasks A and B can be interleaved (A A | B B | A A | B B). Both make progress over overlapping time, so the program is concurrent, but nothing executes at the same instant, so it is not parallel.</p></div></details>
+
+<details class="wq"><summary><span class="mk">4 marks</span><span class="t">S3. Define process, thread, context switch and critical section.</span></summary><div class="ans"><h5>Model answer</h5>
+<p><b>Process:</b> an OS-managed execution environment with its own address space.</p>
+<p><b>Thread:</b> an execution unit inside a process; threads share the process heap but have their own stack.</p>
+<p><b>Context switch:</b> saving one task's state and restoring another's.</p>
+<p><b>Critical section:</b> code that accesses shared resources and must be coordinated.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S4. What is a race condition? Why is counter.Value &lt;- counter.Value + 1 unsafe?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>A race condition arises when a result depends on unpredictable timing. Incrementing a shared counter is a <b>read-modify-write</b> operation, not an atomic action: two threads can both read the same value, both add one, and both write back, so one update is lost.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S5. How does a lock fix the unsafe counter? Write the F# code.</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>let counter = ref 0
+let gate = obj()
+let incrementSafe () =
+    for _ in 1..1000 do
+        lock gate (fun () -&gt;
+            counter.Value &lt;- counter.Value + 1)</pre>
+<p>The lock protects the critical section so only one thread at a time executes the update. All threads must lock on the same object.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S6. Define deadlock, starvation and livelock.</span></summary><div class="ans"><h5>Model answer</h5>
+<p><b>Deadlock:</b> cyclic waiting on locks. <b>Starvation:</b> a task is repeatedly denied progress. <b>Livelock:</b> tasks remain active but make no useful progress.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S7. What is CSP? Who introduced it and when?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>Communicating Sequential Processes is a formal model introduced by C. A. R. Hoare in 1978. Concurrent processes coordinate by communicating over channels rather than manipulating shared state. The lecture emphasizes process isolation and synchronous communication. It simplifies reasoning but does not automatically eliminate all deadlocks.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S8. What is the difference between a CSP channel and an F# mailbox?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>A CSP channel is synchronous communication between processes. An F# <b>MailboxProcessor</b> is only CSP-like: posting to its mailbox is <b>asynchronous</b> (the sender continues), and the abstraction is closer to an agent/actor.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S9. What is an actor? Does every F# MailboxProcessor give supervision?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>An actor encapsulates private state, a mailbox and behavior. It receives messages and processes them sequentially, updating its private state without exposing it to other actors. Actors can be organized for scalability and fault tolerance. <b>No</b>: supervision is a feature of some actor frameworks, not an automatic property of every MailboxProcessor.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S10. Why does the actor counter use a recursive loop with a count parameter?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>The state is carried by the recursive parameter <b>count</b>. The expression <b>return! loop (count + 1)</b> starts the next iteration with a new immutable state value, so no mutable shared variable is needed. The <b>Get</b> case responds through an <b>AsyncReplyChannel</b>.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S11. Does async automatically use multiple cores? When is async useful?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>No. Async execution is not CPU parallelism. It is useful for I/O-bound tasks that wait for network, file or database operations; a suspended workflow does not need a dedicated blocked thread.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S12. Explain async, let!, return and use in fetchAsync.</span></summary><div class="ans"><h5>Model answer</h5>
+<p><b>async { }</b> defines the workflow; <b>let!</b> awaits an asynchronous result; <b>return</b> supplies the result; <b>use</b> disposes the HttpClient when the workflow exits. A workflow is only a description of computation until it is started or run.</p></div></details>
+
+<h3 style="margin:26px 0 10px">Long-form questions</h3>
+
+<details class="wq"><summary><span class="mk">10 marks</span><span class="t">L1. Compare the four concurrency models (threads, CSP, actors, async/await).</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>Model        Coordination           Strength                    Risk / cost
+Threads      Shared memory + locks  CPU work; low-level control Races, deadlocks, overhead
+CSP          Channel communication  Explicit coordination       Channel blocking / design
+Actors       Mailbox messages       Isolated state, scalable    Mailbox growth, messaging cost
+Async/await  Suspension / continu.  I/O concurrency             Blocking calls, error handling</pre>
+<p>The comparison is simplified: the models overlap in practice. Async workflows may run on thread pools, actors can be backed by threads, CSP implementations vary, and correct synchronization can make thread-based designs safe.</p></div></details>
+
+<details class="wq"><summary><span class="mk">8 marks</span><span class="t">L2. Explain the race condition on a shared counter and how to fix it in F#.</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>let counter = ref 0
+let incrementUnsafe () =
+    for _ in 1..1000 do
+        counter.Value &lt;- counter.Value + 1
+
+Two threads, counter = 0:
+  T1 reads 0     T2 reads 0
+  T1 writes 1    T2 writes 1      → result 1, expected 2 (lost update)
+
+Fix (critical section protected):
+let gate = obj()
+lock gate (fun () -&gt; counter.Value &lt;- counter.Value + 1)</pre>
+<p>With the lock only one thread at a time performs read-modify-write, so the result is correct. Hazards to mention: deadlock, starvation, livelock, plus stack and scheduling overhead.</p></div></details>
+
+<details class="wq"><summary><span class="mk">10 marks</span><span class="t">L3. Explain the counter actor code and extend it with Decrement (Exercise 1).</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>type CounterMessage =
+    | Increment
+    | Decrement
+    | Get of AsyncReplyChannel&lt;int&gt;
+
+let counterActor = MailboxProcessor.Start(fun inbox -&gt;
+    let rec loop count = async {
+        let! message = inbox.Receive()
+        match message with
+        | Increment -&gt; return! loop (count + 1)
+        | Decrement -&gt; return! loop (count - 1)
+        | Get reply  -&gt;
+            reply.Reply count
+            return! loop count
+    }
+    loop 0)
+
+counterActor.Post Increment
+let count = counterActor.PostAndReply Get</pre>
+<p>The actor owns private state (count) and a mailbox. Messages are processed one at a time, so there is no race. State is carried by the recursive parameter; each <b>return! loop</b> starts the next iteration with a new immutable value. Get replies through an AsyncReplyChannel. Post is asynchronous; PostAndReply waits for the answer.</p></div></details>
+
+<details class="wq"><summary><span class="mk">8 marks</span><span class="t">L4. Explain async workflows with the fetchAsync example, and compare an Async.Parallel downloader with a sequential one (Exercise 3).</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>let fetchAsync url = async {
+    use client = new HttpClient()
+    printfn "Fetching %s..." url
+    let! html = client.GetStringAsync(url) |&gt; Async.AwaitTask
+    printfn "Fetched %d characters" html.Length
+    return html.Length
+}
+urls |&gt; List.map fetchAsync |&gt; Async.Parallel |&gt; Async.RunSynchronously</pre>
+<p>let! suspends the workflow while the download waits, without holding a blocked thread. With Async.Parallel the downloads overlap, so the total time is about that of the slowest download; sequentially, the total is the sum of all times. The gain comes from overlapping I/O waiting, not from CPU parallelism.</p></div></details>
+
+<details class="wq"><summary><span class="mk">8 marks</span><span class="t">L5. Which model would you choose for each case, and why?</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>CPU-bound computation        threads / parallel computation
+Web crawler (network-bound)  async workflows: concurrent non-blocking downloads
+Independent stateful parts   actors (Erlang / WhatsApp)
+Pipelines of cooperating     CSP-inspired goroutines and channels (Go)
+services
+Distributed communication    CSP-inspired designs or actor systems</pre>
+<p>Choose according to safety requirements, throughput, latency, resource budgets and maintainability.</p></div></details>
+
+<details class="wq"><summary><span class="mk">8 marks</span><span class="t">L6. (Exercise 2) Design a producer-consumer pipeline with MailboxProcessor and discuss backpressure.</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>type Msg = Work of int * AsyncReplyChannel&lt;unit&gt;
+let consumer = MailboxProcessor.Start(fun inbox -&gt;
+    let rec loop () = async {
+        let! (Work (n, ack)) = inbox.Receive()
+        printfn "Processing %d" n
+        ack.Reply ()
+        return! loop ()
+    }
+    loop ())
+let producer = async {
+    for i in 1..10 do
+        do! consumer.PostAndAsyncReply(fun ch -&gt; Work (i, ch))
+}</pre>
+<p>Because Post is asynchronous, a fast producer can make the mailbox grow without limit (mailbox growth). Backpressure slows the producer: here it waits for the consumer's acknowledgement before sending the next item. Another option is to bound the queue size.</p></div></details>
+</section>
+
+<section class="panel" id="p-revision" hidden>
+<h2 class="ph">Phase 5 · Rapid Revision</h2>
+<p class="lede" dir="rtl">صفحة واحدة تغطي كل حاجة، وبعدها Night-before cheat sheet.</p>
+
+<h3 style="margin:8px 0 10px">One-page revision sheet</h3>
+<div class="sheet">
+<div class="tile"><h4>Concurrency vs Parallelism</h4><ul><li><b>Concurrency</b>: overlapping time, can interleave on one core, structuring work</li><li><b>Parallelism</b>: same instant, multiple cores</li></ul></div>
+<div class="tile"><h4>Process / Thread</h4><ul><li>Process: own address space</li><li>Thread: shared heap, own stack</li><li>Context switch · Critical section</li></ul></div>
+<div class="tile"><h4>Race &amp; lock</h4><ul><li>Increment = read-modify-write</li><li class="mono">lock gate (fun () -&gt; …)</li><li>Tools: lock, Monitor, mutex</li></ul></div>
+<div class="tile"><h4>Hazards</h4><ul><li>Deadlock: cyclic waiting</li><li>Starvation: repeatedly denied</li><li>Livelock: active, no progress</li><li>Threads cost stacks + scheduling</li></ul></div>
+<div class="tile"><h4>CSP</h4><ul><li>Hoare, <b>1978</b></li><li>Channels, isolation, synchronous</li><li>Doesn't remove all deadlocks</li><li>MailboxProcessor: asynchronous Post, closer to actor</li></ul></div>
+<div class="tile"><h4>Actor</h4><ul><li>Private state + mailbox + behavior</li><li>Sequential processing</li><li>Supervision: some frameworks only</li><li class="mono">loop count · return! loop (count + 1)</li></ul></div>
+<div class="tile"><h4>Async</h4><ul><li>I/O-bound</li><li>No blocked thread when suspended</li><li>Not CPU parallelism</li><li>async · let! · return · use</li></ul></div>
+<div class="tile"><h4>Models</h4><ul><li>Threads: locks · CPU · races</li><li>CSP: channels · explicit coordination</li><li>Actors: mailbox · isolated state · mailbox growth</li><li>Async: continuations · I/O · blocking calls</li></ul></div>
+<div class="tile"><h4>Selection</h4><ul><li>CPU-bound: threads / parallel</li><li>Network-bound: async / channels</li><li>Stateful independent: actors</li><li>Distributed: CSP-inspired / actors</li></ul></div>
+<div class="tile"><h4>Case studies</h4><ul><li>Erlang / WhatsApp: actors</li><li>Go: CSP goroutines + channels</li><li>F# crawlers: async downloads</li></ul></div>
+<div class="tile"><h4>Exercises</h4><ul><li>Counter actor + Decrement</li><li>Producer-consumer + backpressure</li><li>Async.Parallel vs sequential downloader</li></ul></div>
+<div class="tile"><h4>Overlap note</h4><ul><li>Async may run on thread pools</li><li>Actors can be backed by threads</li><li>Correct sync makes threads safe</li></ul></div>
+</div>
+
+<h3 style="margin:28px 0 10px">Night-before cheat sheet</h3>
+<div class="box key" dir="rtl"><span class="lbl">الخطة (15 دقيقة)</span>اقرا الجدول بصوت عالي، وبعدين غطّي الشاشة واكتب الفرق بين concurrency و parallelism، وكود الـ lock، وكود counter actor، وجدول الـ 4 models، وبعدين نام.</div>
+<div class="tw"><table><thead><tr><th>Must remember</th><th>One line</th></tr></thead><tbody>
+<tr><td>Core difference</td><td>Concurrency = overlapping time (structure) · Parallelism = same instant (execution)</td></tr>
+<tr><td>Threads</td><td>Share heap, own stack · need locks · risks: race, deadlock, starvation, livelock</td></tr>
+<tr><td>Race</td><td>counter + 1 = read-modify-write, not atomic</td></tr>
+<tr><td>CSP</td><td>Hoare 1978 · channels · mailbox ≠ native CSP (Post is asynchronous)</td></tr>
+<tr><td>Actor</td><td>Private state + mailbox + behavior · sequential · supervision not automatic</td></tr>
+<tr><td>Async</td><td>I/O-bound · let! awaits · not CPU parallelism</td></tr>
+<tr><td>Choose</td><td>CPU → threads · network → async · stateful → actors · distributed → CSP/actors</td></tr>
+<tr><td>Cases</td><td>Erlang/WhatsApp · Go · F# crawlers</td></tr>
+</tbody></table></div>
+<h4 style="color:var(--accent)">Last-minute checklist (محفوظة على جهازك)</h4>
+<div id="ckList"></div>
+<h4 style="color:var(--accent)">Exam strategy</h4>
+<div class="grid">
+<div class="tile"><h4>MCQ</h4><ul><li>اقرا الكود الأول وتتبّع الـ state.</li><li>"always / automatically" في الاختيارات غالبًا فخ.</li><li>اسأل: الشغل CPU ولا I/O ولا stateful؟</li></ul></div>
+<div class="tile"><h4>Written</h4><ul><li>عرّف ثم اديلي كود أو مثال.</li><li>في المقارنة استخدم جدول Coordination / Strength / Risk.</li><li>اذكر إن الـ models بتتداخل في الواقع.</li></ul></div>
+</div>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var root=document.documentElement;
+
+/* ---------- theme ---------- */
+function eff(){var a=root.getAttribute('data-theme');if(a)return a;return (window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}
+function themeLabel(){$('#themeBtn').textContent=eff()==='dark'?'Light':'Dark'}
+try{var st=localStorage.getItem('pl3-theme');if(st)root.setAttribute('data-theme',st)}catch(e){}
+themeLabel();
+$('#themeBtn').addEventListener('click',function(){var n=eff()==='dark'?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('pl3-theme',n)}catch(e){}themeLabel()});
+
+/* ---------- tabs ---------- */
+var TABS=['explain','summary','memory','mcq','written','revision'];
+function show(name){
+  if(TABS.indexOf(name)<0)name='explain';
+  TABS.forEach(function(t){var p=$('#p-'+t),b=$('#t-'+t);p.hidden=(t!==name);b.setAttribute('aria-selected',t===name?'true':'false');b.tabIndex=t===name?0:-1});
+  window.scrollTo(0,0);expLabel();
+  try{localStorage.setItem('pl3-tab',name)}catch(e){}
+}
+function current(){var h=(location.hash||'').replace('#','');if(TABS.indexOf(h)>=0)return h;var s=null;try{s=localStorage.getItem('pl3-tab')}catch(e){}return TABS.indexOf(s)>=0?s:'explain'}
+$$('.tab').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-tab');if(location.hash==='#'+n)show(n);else location.hash=n})});
+window.addEventListener('hashchange',function(){show(current())});
+
+/* expand / collapse */
+function activePanel(){return $$('.panel').filter(function(p){return !p.hidden})[0]}
+function dets(){return $$('details',activePanel())}
+function expLabel(){var d=dets();var allOpen=d.length&&d.every(function(x){return x.open});$('#expandAll').textContent=allOpen?'Collapse all':'Expand all'}
+$('#expandAll').addEventListener('click',function(){var d=dets();var allOpen=d.every(function(x){return x.open});d.forEach(function(x){x.open=!allOpen});expLabel()});
+document.addEventListener('toggle',function(e){if(e.target.tagName==='DETAILS')expLabel()},true);
+
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+
+/* ---------- race lab ---------- */
+(function(){
+  if(!$('#raceTool'))return;
+  var S;
+  function reset(){S={counter:0,lock:null,t:{1:{pc:0,reg:null},2:{pc:0,reg:null}},log:[],lockOn:$('#rcLock').checked};render()}
+  function last(){return S.lockOn?5:3}
+  function done(i){return S.t[i].pc>=last()}
+  function canRun(i){if(done(i))return false;if(S.lockOn&&S.t[i].pc===0&&S.lock&&S.lock!==i)return false;return true}
+  function step(i){
+    var t=S.t[i];if(done(i))return;
+    if(!canRun(i)){S.log.push('T'+i+' is blocked: waiting for the lock held by T'+S.lock);render();return}
+    var p=t.pc;if(S.lockOn){if(p===0){S.lock=i;S.log.push('T'+i+' acquires the lock');t.pc++;render();return}p--}
+    if(p===0)S.log.push('T'+i+' reads counter = '+(t.reg=S.counter));
+    else if(p===1){t.reg=t.reg+1;S.log.push('T'+i+' computes '+(t.reg-1)+' + 1 = '+t.reg)}
+    else if(p===2){S.counter=t.reg;S.log.push('T'+i+' writes counter = '+t.reg)}
+    else{S.lock=null;S.log.push('T'+i+' releases the lock')}
+    t.pc++;render();
+  }
+  function render(){
+    $('#rcState').innerHTML='<span>counter = '+S.counter+'</span><span>T1 reg = '+(S.t[1].reg===null?'–':S.t[1].reg)+'</span><span>T2 reg = '+(S.t[2].reg===null?'–':S.t[2].reg)+'</span><span>lock: '+(S.lock?'T'+S.lock:'free')+'</span>';
+    $('#rcLog').innerHTML=S.log.map(function(l){return '<li>'+l+'</li>'}).join('');
+    var r=$('#rcRes');
+    if(done(1)&&done(2)){r.style.display='block';var ok=S.counter===2;r.className='box '+(ok?'key':'trap');r.innerHTML='<span class="lbl">'+(ok?'Correct · 2':'Race condition · lost update')+'</span><p dir="ltr" style="text-align:left">Final counter = '+S.counter+' (expected 2). '+(ok?'The updates did not overlap.':'Both threads read the same old value, so one update was lost. Turn on the lock and try the same order.')+'</p>'}
+    else r.style.display='none';
+    $('#rcT1').disabled=done(1);$('#rcT2').disabled=done(2);
+  }
+  $('#rcT1').addEventListener('click',function(){step(1)});
+  $('#rcT2').addEventListener('click',function(){step(2)});
+  $('#rcRst').addEventListener('click',reset);
+  $('#rcLock').addEventListener('change',reset);
+  $('#rcRand').addEventListener('click',function(){reset();var g=0;while(!(done(1)&&done(2))&&g++<200){var c=[1,2].filter(canRun);step(c[Math.floor(Math.random()*c.length)])}});
+  reset();
+})();
+
+/* ---------- actor lab ---------- */
+(function(){
+  if(!$('#actorTool'))return;
+  var q,count,reply,log;
+  function reset(){q=[];count=0;reply='–';log=[];render()}
+  function post(m){q.push(m);log.push('Post '+m);render()}
+  function render(){
+    $('#acBox').innerHTML=q.length?q.map(function(m){return '<span>'+m+'</span>'}).join(''):'<span style="background:none;color:var(--muted)">(empty)</span>';
+    $('#acCount').textContent='count = '+count;$('#acReply').textContent='last reply: '+reply;
+    $('#acLog').innerHTML=log.slice(-8).map(function(l){return '<li>'+l+'</li>'}).join('');
+  }
+  $('#acInc').addEventListener('click',function(){post('Increment')});
+  $('#acDec').addEventListener('click',function(){post('Decrement')});
+  $('#acGet').addEventListener('click',function(){post('Get')});
+  $('#acRst').addEventListener('click',reset);
+  $('#acStep').addEventListener('click',function(){
+    if(!q.length){log.push('mailbox is empty: the actor waits at inbox.Receive()');render();return}
+    var m=q.shift();
+    if(m==='Increment'){count++;log.push('Increment → loop (count + 1) → count = '+count)}
+    else if(m==='Decrement'){count--;log.push('Decrement → loop (count − 1) → count = '+count)}
+    else{reply=count;log.push('Get → reply.Reply '+count+' → loop count')}
+    render()});
+  reset();
+})();
+
+/* ---------- model picker ---------- */
+var SC=[["Resize 10 million image pixels as fast as possible on an 8-core machine (CPU-bound).", 0, "CPU-bound ← threads or parallel computation."], ["Download 1,000 web pages concurrently without blocking threads (a web crawler).", 3, "Network-bound ← async workflows. Same as the F# web crawler case study."], ["A chat system with millions of independent users, each with private state, needing scalability and fault tolerance.", 2, "Independent stateful components ← actors (Erlang / WhatsApp)."], ["Cloud services built from goroutines that communicate over channels.", 1, "CSP-inspired goroutines and channels (Go)."], ["Several workers update one shared counter in memory and you need low-level control.", 0, "Shared memory + locks = threads (with a lock to avoid races)."], ["A bank account component that owns its balance and handles deposit/withdraw requests one by one.", 2, "Isolated private state + mailbox messages = actor."], ["A service spends most of its time waiting for database and file operations.", 3, "I/O-bound ← async/await."]];
+(function(){
+  if(!$('#pkQ'))return;
+  var NAMES=['Threads','CSP','Actors','Async/await'],order=shuf(SC.map(function(_,i){return i})),pos=0,ok=0,tot=0,answered=false;
+  function show(){
+    var s=SC[order[pos%order.length]];answered=false;$('#pkQ').textContent=s[0];
+    $('#pkOpts').innerHTML=NAMES.map(function(n,k){return '<button type="button" data-k="'+k+'">'+n+'</button>'}).join('');
+    $('#pkFb').style.display='none';$('#pkScore').textContent='Correct '+ok+' / '+tot;
+  }
+  $('#pkOpts').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b||answered)return;answered=true;
+    var s=SC[order[pos%order.length]],k=+b.dataset.k,good=k===s[1];tot++;if(good)ok++;
+    $$('#pkOpts button').forEach(function(x,i){x.disabled=true;if(i===s[1])x.classList.add('ok');else if(i===k)x.classList.add('no')});
+    var f=$('#pkFb');f.className='box '+(good?'key':'trap');f.style.display='block';
+    f.innerHTML='<span class="lbl">'+(good?'Correct · صح':'Wrong · غلط')+'</span><p dir="ltr" style="text-align:left">'+NAMES[s[1]]+'. '+s[2]+'</p>';
+    $('#pkScore').textContent='Correct '+ok+' / '+tot;
+  });
+  $('#pkNext').addEventListener('click',function(){pos++;show()});
+  show();
+})();
+
+/* ---------- MCQ ---------- */
+var MCQ=[{"l": "easy", "q": "Which statement defines concurrency?", "c": "Multiple tasks make progress over overlapping time, possibly interleaved on one core", "w": ["Multiple tasks execute at the same instant on different cores", "A program that always uses locks", "A program that runs only one task at a time"], "e": "<b>Concurrency</b> = overlapping time وممكن interleaved على core واحد. التعريف التاني هو parallelism."}, {"l": "easy", "q": "Which statement defines parallelism?", "c": "Multiple tasks execute at the same instant on different cores or processors", "w": ["Tasks are interleaved on one core", "Tasks communicate only through channels", "Tasks wait for I/O without blocking a thread"], "e": "<b>Parallelism</b> = simultaneous execution على cores مختلفة."}, {"l": "easy", "q": "Concurrency is best described as…", "c": "A way of structuring work", "w": ["Simultaneous execution of tasks", "A hardware feature of multicore CPUs", "A synonym for parallelism"], "e": "الملف: concurrency is a way of <b>structuring work</b>؛ parallelism describes <b>simultaneous execution</b>."}, {"l": "easy", "q": "Can a program be concurrent without being parallel?", "c": "Yes, tasks can be interleaved on a single core", "w": ["No, concurrency always needs multiple cores", "No, concurrency always needs locks", "Only if it uses async"], "e": "Review Q1: أيوه. core واحد + tasks متبادلة = concurrent من غير parallel."}, {"l": "easy", "q": "Which pair is shared between threads of the same process?", "c": "The process heap", "w": ["The stack", "The CPU registers", "The program counter"], "e": "Threads <b>share the process heap</b> but have their <b>own stack</b>."}, {"l": "easy", "q": "Each thread has its own…", "c": "Stack", "w": ["Heap", "Address space", "Process"], "e": "Own stack · shared heap. الـ address space بتاع الـ process."}, {"l": "easy", "q": "A context switch is…", "c": "Saving one task state and restoring another", "w": ["Creating a new process", "Locking a shared variable", "Sending a message to a mailbox"], "e": "تعريف الملف: <b>saving one task state and restoring another</b>."}, {"l": "easy", "q": "A critical section is code that…", "c": "Accesses shared resources and must be coordinated", "w": ["Only reads local variables", "Runs on a separate core", "Is always protected by an actor"], "e": "تعريف الملف في Section 3."}, {"l": "easy", "q": "In F#, which construct protects a critical section?", "c": "lock", "w": ["async", "MailboxProcessor.Start", "Async.Parallel"], "e": "<span class=\"mono\">lock gate (fun () -> …)</span>. الأدوات: lock, Monitor, mutexes."}, {"l": "easy", "q": "Who introduced CSP and in which year?", "c": "C. A. R. Hoare, 1978", "w": ["Joe Armstrong, 1986", "Don Syme, 2011", "Rob Pike, 2009"], "e": "Section 5: <b>Hoare, 1978</b>. (Armstrong = Erlang، Syme = F# async.)"}, {"l": "medium", "q": "A race condition arises when…", "c": "A result depends on unpredictable timing", "w": ["Two threads never run at the same time", "A lock is held too long", "A message is lost"], "e": "تعريف الملف بالنص."}, {"l": "medium", "q": "Why is counter.Value <- counter.Value + 1 unsafe with multiple threads?", "c": "It is a read-modify-write operation, not an atomic action", "w": ["F# forbids mutation", "The counter is stored on the stack", "+ 1 is slower than a lock"], "e": "Review Q2: 3 خطوات (read, modify, write) ممكن تتداخل فيضيع update."}, {"l": "medium", "q": "Two threads each run the unsafe increment once on counter = 0. Which final value is possible?", "c": "1 (a lost update)", "w": ["3", "-1", "Exactly 2 always"], "e": "T1 و T2 يقروا 0، يكتبوا 1. النتيجة 1 مش 2. جرّب في Race Lab. <span class=\"x\">extra</span> التنفيذ المتتابع بس بيدّي 2.", "x": 1}, {"l": "medium", "q": "What does the lock gate (fun () -> …) guarantee?", "c": "Only one thread at a time executes the protected update", "w": ["The update runs on a new core", "The update becomes asynchronous", "Deadlock is impossible"], "e": "الـ lock بيحمي الـ critical section: thread واحد في المرة."}, {"l": "medium", "q": "Which hazard is \"cyclic waiting on locks\"?", "c": "Deadlock", "w": ["Starvation", "Livelock", "Context switch"], "e": "<b>Deadlock</b> = cyclic waiting on locks."}, {"l": "medium", "q": "Which hazard is \"a task repeatedly denied progress\"?", "c": "Starvation", "w": ["Deadlock", "Livelock", "Race condition"], "e": "<b>Starvation</b>."}, {"l": "medium", "q": "Which hazard is \"tasks remain active but make no useful progress\"?", "c": "Livelock", "w": ["Deadlock", "Starvation", "Critical section"], "e": "<b>Livelock</b>: شغّالين بس مفيش تقدّم. في deadlock كلهم واقفين."}, {"l": "medium", "q": "Which are costs of OS threads mentioned in the notes?", "c": "They consume stacks and incur scheduling overhead", "w": ["They cannot share memory", "They need a mailbox each", "They cannot run on multiple cores"], "e": "Section 4: <b>OS threads also consume stacks and incur scheduling overhead</b>."}, {"l": "medium", "q": "In CSP, processes coordinate by…", "c": "Communicating over channels", "w": ["Sharing a global variable", "Locking a shared heap", "Waiting on a thread pool"], "e": "Section 5: <b>communicating over channels</b> بدل shared state."}, {"l": "medium", "q": "Which two properties does the lecture emphasize for CSP?", "c": "Process isolation and synchronous communication", "w": ["Shared memory and supervision", "Mailboxes and supervision", "Continuations and thread pools"], "e": "Section 5 بالنص."}, {"l": "medium", "q": "Does message passing automatically eliminate all deadlocks?", "c": "No", "w": ["Yes, it removes all concurrency bugs", "Yes, but only with actors", "Yes, if channels are synchronous"], "e": "الملف: message passing بيبسّط التفكير بس <b>مش بيلغي كل الـ deadlocks</b>."}, {"l": "medium", "q": "Posting to an F# MailboxProcessor is…", "c": "Asynchronous", "w": ["Synchronous like a CSP channel", "Blocking until the receiver reads", "Impossible from another thread"], "e": "Post = asynchronous فالـ MailboxProcessor أقرب لـ agent/actor."}, {"l": "medium", "q": "An actor encapsulates…", "c": "Private state, a mailbox, and behavior", "w": ["A shared heap and locks", "A channel and a thread pool", "A continuation and a task"], "e": "Section 6 بالنص."}, {"l": "medium", "q": "How does an actor process its messages?", "c": "Sequentially, updating private state without exposing it", "w": ["In parallel on every core", "By locking the sender", "Only when supervised"], "e": "Sequential، فمفيش race جوّه الـ state."}, {"l": "medium", "q": "In the counter actor, what carries the state between messages?", "c": "The recursive parameter count", "w": ["A global mutable variable", "A lock object", "The AsyncReplyChannel"], "e": "Review Q4: <span class=\"mono\">loop count</span> و <span class=\"mono\">return! loop (count + 1)</span>."}, {"l": "medium", "q": "In the counter actor, how does the Get case return the count?", "c": "Through an AsyncReplyChannel (reply.Reply count)", "w": ["By returning count from Post", "By writing to a shared variable", "By throwing an exception"], "e": "<span class=\"mono\">Get of AsyncReplyChannel&lt;int&gt;</span> ثم <span class=\"mono\">reply.Reply count</span>."}, {"l": "medium", "q": "Async workflows are especially useful for…", "c": "I/O-bound tasks", "w": ["CPU-bound number crunching", "Replacing all locks", "Creating more cores"], "e": "Section 7: network, file, database waiting."}, {"l": "medium", "q": "Does async automatically use multiple cores?", "c": "No, async is not the same thing as CPU parallelism", "w": ["Yes, each let! starts a new core", "Yes, but only with HttpClient", "Yes, if the workflow uses return"], "e": "Review Q5: لأ. async للـ I/O waiting."}, {"l": "medium", "q": "In fetchAsync, what does let! do?", "c": "Awaits an asynchronous result", "w": ["Defines the workflow", "Disposes the HttpClient", "Supplies the result"], "e": "<span class=\"mono\">async { }</span> يعرّف · <span class=\"mono\">let!</span> يستنى · <span class=\"mono\">return</span> يرجّع · <span class=\"mono\">use</span> dispose."}, {"l": "medium", "q": "In fetchAsync, what does use do?", "c": "Disposes the HttpClient when the workflow exits", "w": ["Awaits the download", "Starts the workflow", "Posts a message to a mailbox"], "e": "<span class=\"mono\">use client = new HttpClient()</span> بيعمل dispose عند خروج الـ workflow."}, {"l": "hard", "q": "What is an async workflow before it is started or run?", "c": "A description of computation", "w": ["A running thread", "A mailbox", "A locked critical section"], "e": "الملف: <b>a description of computation until started or run</b> (مثل <span class=\"mono\">Async.RunSynchronously</span>)."}, {"l": "hard", "q": "Which model has the primary risk \"mailbox growth, messaging cost\"?", "c": "Actors", "w": ["Threads", "CSP", "Async/await"], "e": "جدول Section 8: Actors ← mailbox growth."}, {"l": "hard", "q": "Which model has the typical strength \"I/O concurrency\" and the risk \"blocking calls, error handling\"?", "c": "Async/await", "w": ["Threads", "CSP", "Actors"], "e": "Async/await: coordination = suspension / continuations."}, {"l": "hard", "q": "Which model coordinates with shared memory and locks?", "c": "Threads", "w": ["CSP", "Actors", "Async/await"], "e": "Threads = shared memory + locks. Strength: CPU work. Risk: races, deadlocks, overhead."}, {"l": "hard", "q": "Which model fits independent stateful components best?", "c": "Actors", "w": ["Threads with shared counters", "Async workflows", "Parallel computation"], "e": "Section 9: independent stateful components ← <b>actors</b>."}, {"l": "hard", "q": "Which model would you choose for a web crawler (Review Q6)?", "c": "Async workflows, for concurrent non-blocking downloads", "w": ["Threads with a shared lock around every download", "A CPU-parallel computation", "A single synchronous loop"], "e": "Network-bound ← async. الملف بيذكر \"F# web crawlers for concurrent non-blocking downloads\"."}, {"l": "hard", "q": "Which case study is paired with CSP-inspired goroutines and channels?", "c": "Go cloud services", "w": ["Erlang / WhatsApp", "F# web crawlers", ".NET Monitor"], "e": "Go = CSP-inspired. Erlang/WhatsApp = actors. F# crawlers = async."}, {"l": "tricky", "q": "The lecture says F# MailboxProcessor is…", "c": "CSP-like in the slides but not a native synchronous CSP channel", "w": ["A native synchronous CSP channel", "A thread pool", "A lock implementation"], "e": "تحفّظ الملف: <b>not a native synchronous CSP channel</b>، Post asynchronous، أقرب لـ agent/actor."}, {"l": "tricky", "q": "\"Every F# MailboxProcessor provides actor supervision.\" This is…", "c": "False: supervision is a feature of some actor frameworks", "w": ["True, supervision is built in", "True, but only for Get messages", "False: MailboxProcessor has no mailbox"], "e": "الملف: supervision <b>not an automatic property of every F# MailboxProcessor</b>."}, {"l": "tricky", "q": "Which statement about the model comparison is accurate according to the notes?", "c": "The comparison is simplified and the models overlap in practice", "w": ["Async workflows can never use thread pools", "Thread-based designs can never be made safe", "Actors can never be backed by threads"], "e": "الملف: async ممكن على thread pools، actors ممكن على threads، والـ synchronization الصح بيخلّي threads آمنة."}];
+function mk(){return MCQ.map(function(m,i){return {i:i,m:m,opts:shuf([m.c].concat(m.w)),chosen:null,exOpen:true,rev:false,still:false}})}
+var items=mk(),filter='all',revealAll=false;
+function byIndex(i){for(var k=0;k<items.length;k++)if(items[k].i===i)return items[k]}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function card(it){
+  var m=it.m,done=it.chosen!==null,known=done||it.rev||revealAll;
+  var d=document.createElement('div');d.className='q'+(done?' done':'')+(it.still?' still':'');d.dataset.i=it.i;
+  var h='<div class="qh"><span class="qn">Q'+(it.i+1)+'</span><span class="lv '+m.l+'">'+m.l+'</span>'+(m.x?'<span class="x">beyond slides</span>':'')+'</div><p class="qt" dir="auto">'+esc(m.q)+'</p>';
+  it.opts.forEach(function(o,k){
+    var cls='opt';if(known&&o===m.c)cls+=' ok';else if(done&&o===it.chosen)cls+=' no';
+    h+='<button type="button" class="'+cls+'" data-k="'+k+'"'+((done||it.rev)?' disabled':'')+'><span class="l">'+'ABCD'[k]+'</span><span dir="auto">'+esc(o)+'</span></button>';
+  });
+  var tone=done?(it.chosen===m.c?'key':'trap'):'ana',lab=done?(it.chosen===m.c?'Correct · صح':'Wrong · غلط'):'Answer';
+  h+='<div class="ex'+(known&&it.exOpen?' show':'')+'"><div class="box '+tone+'"><span class="lbl">'+lab+'</span><p>'+m.e+'</p></div></div><div class="ln">';
+  if(!known)h+='<button type="button" class="sm-btn" data-act="rev">Show answer</button>';
+  else h+='<button type="button" class="sm-btn" data-act="ex">'+(it.exOpen?'Hide':'Show')+' explanation</button>';
+  d.innerHTML=h+'</div>';return d;
+}
+function render(){
+  var list=$('#mList');list.innerHTML='';
+  items.filter(function(it){return filter==='all'||it.m.l===filter}).forEach(function(it){it.still=false;list.appendChild(card(it))});
+}
+function score(){
+  var a=items.filter(function(i){return i.chosen!==null}),ok=a.filter(function(i){return i.chosen===i.m.c});
+  $('#sAns').textContent='Answered '+a.length+' / '+MCQ.length;$('#sOk').textContent='Correct '+ok.length;
+  $('#sAcc').textContent='Accuracy '+(a.length?Math.round(ok.length/a.length*100)+'%':'–');
+  $('#sBar').style.width=(a.length/MCQ.length*100)+'%';
+  var dn=$('#mDone');
+  if(a.length===MCQ.length){var p=Math.round(ok.length/MCQ.length*100);dn.hidden=false;
+    $('#mDoneTxt').textContent='النتيجة '+ok.length+' / '+MCQ.length+' ('+p+'%). '+(p>=90?'ممتاز. ركّز بس على الأسئلة Tricky اللي غلطت فيها.':p>=70?'كويس. راجع الأسئلة الغلط من Memory ← Traps وجرّب تاني بعد يوم.':'محتاج مراجعة. ارجع للـ Explanation و Memory وبعدين جرّب Reset.')}
+  else dn.hidden=true;
+}
+$('#mList').addEventListener('click',function(e){
+  var c=e.target.closest('.q');if(!c)return;var it=byIndex(+c.dataset.i);if(!it)return;
+  var o=e.target.closest('.opt'),b=e.target.closest('[data-act]');
+  if(o&&it.chosen===null&&!it.rev){it.chosen=it.opts[+o.dataset.k];it.exOpen=true;it.still=true;c.replaceWith(card(it));score()}
+  else if(b){if(b.dataset.act==='rev'){it.rev=true;it.exOpen=true}else{it.exOpen=!it.exOpen}it.still=true;c.replaceWith(card(it))}
+});
+$$('.ctrls [data-lv]').forEach(function(b){b.addEventListener('click',function(){filter=b.dataset.lv;$$('.ctrls [data-lv]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});render()})});
+$('#mShuf').addEventListener('click',function(){items=shuf(items);items.forEach(function(it){if(it.chosen===null&&!it.rev)it.opts=shuf(it.opts)});render()});
+$('#mReveal').addEventListener('click',function(){revealAll=!revealAll;this.setAttribute('aria-pressed',revealAll?'true':'false');this.textContent=revealAll?'Hide all answers':'Show all answers';render()});
+$('#mReset').addEventListener('click',function(){items=mk();revealAll=false;var r=$('#mReveal');r.setAttribute('aria-pressed','false');r.textContent='Show all answers';score();render()});
+$('#sAns').textContent='Answered 0 / '+MCQ.length;
+render();score();
+
+/* ---------- flashcards ---------- */
+var FC=[["Concurrency vs parallelism", "Concurrency: overlapping time, can interleave on one core, a way of structuring work. Parallelism: same instant on multiple cores."], ["Why does concurrency matter?", "Multicore CPUs, distributed services, real-time interaction, I/O-heavy apps. Concurrency: responsiveness and throughput. Parallelism: shorter CPU-intensive work."], ["Process vs thread", "Process: own address space. Thread: inside a process, shares the heap, has its own stack."], ["Context switch", "Saving one task state and restoring another."], ["Critical section", "Code that accesses shared resources and must be coordinated."], ["Thread synchronization tools", "F# lock, .NET Monitor, OS mutexes."], ["Race condition", "A result that depends on unpredictable timing."], ["Why is counter + 1 unsafe?", "It is read-modify-write, not atomic. Interleaving loses updates."], ["Safe increment in F#", "let gate = obj() … lock gate (fun () -> counter.Value <- counter.Value + 1)"], ["Deadlock", "Cyclic waiting on locks."], ["Starvation", "A task repeatedly denied progress."], ["Livelock", "Tasks stay active but make no useful progress."], ["Costs of OS threads", "Each uses a stack and adds scheduling overhead."], ["What is CSP?", "Formal model by C. A. R. Hoare (1978). Processes coordinate over channels, isolated, synchronous communication."], ["Does message passing remove all deadlocks?", "No. It simplifies reasoning only."], ["MailboxProcessor vs CSP channel", "Mailbox Post is asynchronous; it is closer to an agent/actor, not a native synchronous CSP channel."], ["What is an actor?", "Private state + mailbox + behavior. Processes messages sequentially without exposing state."], ["Is actor supervision automatic in F#?", "No. It is a feature of some actor frameworks, not every MailboxProcessor."], ["Counter actor message type", "type CounterMessage = Increment | Get of AsyncReplyChannel<int>"], ["How does the counter actor keep state?", "Recursive parameter: let rec loop count = … return! loop (count + 1)"], ["How does Get reply?", "reply.Reply count through the AsyncReplyChannel, then return! loop count."], ["Post vs PostAndReply", "Post: send and continue. PostAndReply: send and wait for the reply."], ["When is async useful?", "I/O-bound tasks waiting for network, file or database. A suspended workflow needs no blocked thread."], ["Is async CPU parallelism?", "No."], ["async / let! / return / use", "define the workflow / await a result / supply the result / dispose HttpClient on exit"], ["What is an async workflow before running?", "A description of computation until started or run."], ["Threads: coordination, strength, risk", "Shared memory + locks · CPU work, low-level control · races, deadlocks, overhead"], ["CSP: coordination, strength, risk", "Channel communication · explicit coordination · channel blocking / design"], ["Actors: coordination, strength, risk", "Mailbox messages · isolated state, scalable agents · mailbox growth, messaging cost"], ["Async: coordination, strength, risk", "Suspension / continuations · I/O concurrency · blocking calls, error handling"], ["Which model for which job?", "CPU-bound: threads/parallel. Network-bound: async or channels. Independent stateful: actors. Distributed: CSP-inspired or actors."], ["Case studies", "Erlang/WhatsApp: actors. Go: CSP goroutines + channels. F# web crawlers: async non-blocking downloads."], ["Exercises", "1) counter actor with Increment/Decrement/Get. 2) Producer-consumer with MailboxProcessor + backpressure. 3) Async.Parallel downloader vs sequential."], ["Do the models overlap in practice?", "Yes: async may run on thread pools, actors can use threads, CSP varies, correct synchronization makes threads safe."]];
+var fi=0,hard={},onlyHard=false,fcOrder=FC.map(function(_,i){return i});
+function fcList(){return onlyHard?fcOrder.filter(function(i){return hard[i]}):fcOrder}
+function fcRender(){
+  var L=fcList();var el=$('#fc');el.classList.remove('flip');
+  if(!L.length){$('#fcQ').textContent='No Hard cards yet. Mark some as Hard first.';$('#fcA').textContent='';$('#fcCount').textContent='0 / 0';return}
+  if(fi>=L.length)fi=0;var k=L[fi];
+  $('#fcQ').textContent=FC[k][0];$('#fcA').textContent=FC[k][1];
+  $('#fcCount').textContent=(fi+1)+' / '+L.length+'  ·  Hard: '+Object.keys(hard).filter(function(x){return hard[x]}).length;
+  var hb=$('#fcHard');hb.setAttribute('aria-pressed',hard[k]?'true':'false');hb.textContent=hard[k]?'Marked Hard':'Mark Hard';
+}
+function flip(){$('#fc').classList.toggle('flip')}
+$('#fc').addEventListener('click',flip);
+$('#fc').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}});
+$('#fcNext').addEventListener('click',function(){fi=(fi+1)%Math.max(1,fcList().length);fcRender()});
+$('#fcPrev').addEventListener('click',function(){var n=Math.max(1,fcList().length);fi=(fi-1+n)%n;fcRender()});
+$('#fcShuf').addEventListener('click',function(){fcOrder=shuf(fcOrder);fi=0;fcRender()});
+$('#fcHard').addEventListener('click',function(){var L=fcList();if(!L.length)return;var k=L[fi];hard[k]=!hard[k];fcRender();$('#fc').classList.remove('flip')});
+$('#fcFilter').addEventListener('click',function(){onlyHard=!onlyHard;this.setAttribute('aria-pressed',onlyHard?'true':'false');this.textContent=onlyHard?'Show all cards':'Show only Hard';fi=0;fcRender()});
+fcRender();
+
+/* ---------- checklist ---------- */
+var CK=["I can explain concurrency vs parallelism with a one-core example", "I can list process, thread, context switch and critical section", "I can explain the race condition and write the lock fix", "I can define deadlock, starvation and livelock", "I can explain CSP and why MailboxProcessor is not a native CSP channel", "I can write and explain the counter actor (with Decrement)", "I can explain async, let!, return, use and why async is not parallelism", "I can compare the four models and choose one for a given scenario"];
+var ckState={};try{ckState=JSON.parse(localStorage.getItem('pl3-ck')||'{}')}catch(e){}
+var cl=$('#ckList');cl.innerHTML=CK.map(function(t,i){return '<label class="ck"><input type="checkbox" data-i="'+i+'"'+(ckState[i]?' checked':'')+'><span>'+t+'</span></label>'}).join('');
+cl.addEventListener('change',function(e){var i=e.target.dataset.i;ckState[i]=e.target.checked;try{localStorage.setItem('pl3-ck',JSON.stringify(ckState))}catch(x){}});
+
+/* ---------- go ---------- */
+show(current());
+})();
+</script>
+
+</body>
+</html>
