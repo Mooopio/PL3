@@ -1,442 +1,1332 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PL3 Lecture 5 · MiniPL in F# · Exam Prep</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PL3 MiniPL Exam System</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-:root{--bg:#eef2ef;--card:#fbfdfb;--ink:#13262c;--mute:#546a70;--line:#cbd8d3;--acc:#1b6f8a;--acc2:#7a3e65;--ok:#1f7a4d;--bad:#b3362e;--code:#e3ebe7;--warn:#fff4d6}
-[data-theme=dark]{--bg:#0e1a1f;--card:#15262c;--ink:#e3eeea;--mute:#93aaa9;--line:#2a4249;--acc:#5cc0dd;--acc2:#d99cc2;--ok:#5fd394;--bad:#ff8a80;--code:#0b1418;--warn:#3a3217}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,Segoe UI,sans-serif}
-h1,h2,h3{font-family:Georgia,'Times New Roman',serif;line-height:1.25;margin:.2em 0 .5em}
-header{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;padding:.8rem 1.2rem;border-bottom:2px solid var(--ink);background:var(--card);position:sticky;top:0;z-index:5}
-header h1{font-size:1.15rem;margin:0;flex:1;min-width:200px}
-nav{display:flex;gap:.3rem;flex-wrap:wrap;padding:.6rem 1.2rem;background:var(--card);border-bottom:1px solid var(--line)}
-nav button{border:1px solid var(--line);background:none;color:var(--ink);padding:.4rem .8rem;border-radius:4px;cursor:pointer;font:inherit;font-size:.9rem}
-nav button[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button,select,input{font:inherit;color:var(--ink)}
-button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.btn{background:var(--acc);color:#fff;border:0;padding:.5rem 1rem;border-radius:4px;cursor:pointer}
-[data-theme=dark] .btn{color:#06161b}
-.btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
-.btn.bad{background:var(--bad)}
-main{max-width:980px;margin:0 auto;padding:1.2rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1rem 1.2rem;margin:0 0 1rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.8rem}
-.stat b{font:700 1.9rem Georgia,serif;display:block}.stat span{color:var(--mute);font-size:.88rem}
-pre{background:var(--code);border-left:4px solid var(--acc);padding:.8rem;overflow:auto;font:13px/1.5 ui-monospace,Consolas,monospace;border-radius:3px}
-code{background:var(--code);padding:.05em .3em;border-radius:3px;font-family:ui-monospace,Consolas,monospace;font-size:.92em}
-details{border:1px solid var(--line);border-radius:6px;background:var(--card);margin:0 0 .7rem}
-summary{cursor:pointer;padding:.7rem 1rem;font-weight:600}
-details>div{padding:0 1.1rem 1rem}
-.tag{display:inline-block;font-size:.75rem;padding:.05rem .5rem;border-radius:10px;border:1px solid var(--line);margin-left:.4rem;color:var(--mute)}
-.HIGH{color:var(--bad);border-color:var(--bad)}.MEDIUM{color:var(--acc2);border-color:var(--acc2)}.LOW{color:var(--mute)}
-.def{border-left:4px solid var(--acc2);padding:.4rem .8rem;background:var(--code);margin:.6rem 0}
-.src{background:var(--warn);padding:.3rem .7rem;border-radius:3px;font-size:.9rem}
-table{border-collapse:collapse;width:100%;font-size:.92rem;display:block;overflow-x:auto}
-th,td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left;vertical-align:top}th{background:var(--code)}
-.opt{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:.6rem .8rem;margin:.4rem 0;cursor:pointer}
-.opt:hover:not(:disabled){border-color:var(--acc)}.opt.sel{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
-.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--card))}.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--card))}
-.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.6rem 0}
-.bar{height:10px;background:var(--code);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
-.exp{background:var(--code);padding:.6rem .9rem;border-radius:4px;margin-top:.6rem}
-mark{background:#ffd54a;color:#000}
-.bm{background:none;border:0;cursor:pointer;font-size:1.1rem;color:var(--acc2)}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@media print{header,nav{display:none}}
-</style></head><body>
-<header><h1>PL3 · Lecture 5 · Building MiniPL with F#</h1>
-<input id="q" type="search" placeholder="Search study material" aria-label="Search study material" style="padding:.4rem .6rem;border:1px solid var(--line);border-radius:4px;background:var(--bg)">
-<button class="btn alt" id="th" aria-label="Toggle dark or light theme">Theme</button></header>
-<nav id="nav" aria-label="Sections"></nav>
-<main id="app" tabindex="-1"></main>
-<script>
-"use strict";
-/* ================= DATA ================= */
-const TOPICS=[
-{t:"Compilers and interpreters",imp:"HIGH",
-intro:"Every language needs something that makes source code do work. There are two main strategies, and real systems mix them. The lecture's goal is to build the second kind (an interpreter) for a tiny language.",
-simple:"A compiler is like translating a whole book into another language before anyone reads it. An interpreter is like a live interpreter who reads each sentence and acts on it immediately.",
-def:"<b>Compiler</b>: translates source into a target representation (machine code, bytecode or intermediate language). <b>Interpreter</b>: evaluates a program or its intermediate representation. Modern implementations may combine both.",
-steps:["Compiler path: Source → Compiler → Target code → Execution.","Interpreter path: Source → Interpreter → Result.","F# path: F# → CIL (Common Intermediate Language) → .NET JIT → Native code."],
-analogy:"Translator of a book vs. simultaneous interpreter. Limit: modern systems (F#/.NET) do both, so the analogy stops being a clean split.",
-ex:"Source example: F# normally compiles to CIL, which .NET typically JIT-compiles into native machine code.",
-code:"F#  ->  CIL  ->  .NET JIT  ->  Native code",
-supp:"Supplementary: JIT means 'just-in-time', compiling at run time rather than ahead of time.",
-exam:"MEMORIZE the F# → CIL → JIT → native chain and both definitions. Trap: F# is not 'purely interpreted' and not compiled straight to machine code. MiniPL itself is an interpreter (it evaluates the AST).",
-chk:[["What does an interpreter do?","Evaluates a program or its intermediate representation directly and produces a result."],["Where does the JIT compiler fit for F#?","After F# is compiled to CIL, .NET typically JIT-compiles the CIL to native machine code."],["Is F# purely compiled or purely interpreted?","Neither: it compiles to CIL, then JIT-compiles. Modern implementations combine both approaches."]]},
-{t:"Language processing pipeline",imp:"HIGH",
-intro:"A language implementation is a chain of small stages, each doing one job and handing its output to the next.",
-simple:"Think of an assembly line: raw text goes in, tokens come out of the first station, a tree comes out of the second, and an answer comes out of the last.",
-def:"Pipeline: <b>Source → Lexer → Tokens → Parser → AST → Semantic checks → Evaluator → Result</b>. The lexer recognizes individual elements; the parser validates their arrangement; semantic analysis checks meaning, scope and types.",
-steps:["Lexer: characters → tokens.","Parser: tokens → AST (checks arrangement).","Semantic checks: meaning, scope, types.","Evaluator: AST → result."],
-analogy:"Reading a sentence: letters→words (lexer), words→grammar (parser), grammar→meaning (semantics). Limit: a computer stage never 'guesses' meaning.",
-ex:"Source note: this interpreter performs some semantic checks during evaluation (e.g. undefined variable) instead of using a separate static analyzer.",
-code:"Source -> Lexer -> Tokens -> Parser -> AST\n       -> Semantic checks -> Evaluator -> Result",
-supp:"",
-exam:"Know the order and each stage's job. Trap: undefined-variable errors are found by the evaluator here (runtime), not by a static analyzer.",
-chk:[["Which stage turns characters into tokens?","The lexer."],["Where is an undefined variable detected in MiniPL?","During evaluation, since there is no separate static analyzer."],["Parser vs lexer: which validates arrangement?","The parser; the lexer only recognizes individual elements."]]},
-{t:"MiniPL language specification",imp:"HIGH",
-intro:"MiniPL is the small language the lecture builds. Knowing exactly what it supports and excludes is essential for 'what does this program print' questions.",
-simple:"It is a calculator with memory: you can store numbers in variables and print results.",
-def:"MiniPL supports <b>32-bit integer arithmetic, unary negation, parentheses, global variable declarations, variable references, expression statements and print statements</b>. Semicolons terminate statements. Functions, loops, strings and static typing are future extensions.",
-steps:["Declare: <code>let x = 10;</code>","Compute using + - * / and parentheses.","Output with <code>print expr;</code>","Every statement ends with <code>;</code>"],
-analogy:"A pocket calculator with named memory cells. Limit: no loops or functions.",
-ex:"Source program prints 50, 60, -10: z = 10 + 20*2 = 50; (10+20)*2 = 60; -x = -10. The comment '// Expected output' is not MiniPL syntax.",
-code:"let x = 10;\nlet y = 20;\nlet z = x + y * 2;\nprint z;\nprint (x + y) * 2;\nprint -x;",
-supp:"Supplementary: this MiniPL has no comment syntax, so remove // comments before running (the lecture says so in section 14).",
-exam:"MEMORIZE the supported features and the three non-features (functions, loops, strings, static typing). Trap: strings and loops are NOT supported; comments are NOT syntax.",
-chk:[["Name two things MiniPL does not support.","Any of: functions, loops, strings, static typing."],["Compute the output: let a = 2; print a * (a + 3);","10."],["Is '// note' valid MiniPL?","No. Comments are not MiniPL syntax. '//' lexes as two TDivide tokens followed by an identifier, so the parser fails (Expected expression)."]]},
-{t:"Lexical analysis (the lexer)",imp:"HIGH",
-intro:"Parsing characters one at a time is painful. The lexer groups them into tokens first so later stages deal with meaningful units.",
-simple:"The lexer cuts the text into words: 'let', 'x', '=', '5', ';'. It does not care whether the words make sense together.",
-def:"<b>Lexical analysis</b> converts characters into tokens. Keywords: <code>let</code>, <code>print</code>. Identifiers start with a letter or underscore, then may contain digits. Integers contain ASCII digits. Whitespace is ignored; unknown characters cause lexical errors.",
-steps:["scan i acc walks the string; at end it returns List.rev (TEOF :: acc).","Whitespace: skip.","Digit: scanWhile isDigit, convert with int, emit TInt.","Letter/underscore: scanWhile isPart; the word 'let'/'print' becomes a keyword, else TIdentifier.","Single characters + - * / = ( ) ; map to their tokens.","Anything else: failwithf \"Unexpected '%c' at %d\"."],
-analogy:"Sorting Scrabble tiles into words. Limit: the lexer cannot tell whether the words form a valid sentence.",
-ex:"Source test: tokenize \"let x = 5 + 3 * 2;\" gives [TLet; TIdentifier \"x\"; TEquals; TInt 5; TPlus; TInt 3; TMultiply; TInt 2; TSemicolon; TEOF]. Complexity: O(n) time, O(n) worst-case space. Integer literals outside the supported range cause conversion errors.",
-code:`type Token =
- | TInt of int | TIdentifier of string
- | TLet | TPrint | TPlus | TMinus
- | TMultiply | TDivide | TEquals
- | TLParen | TRParen | TSemicolon | TEOF
+/* Layout: sticky slim header + pill tabs; one reading column (max 940px); cards by role only (callouts, MCQ, tools). */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --surface2:#eaeef2; --ink:#161b22; --muted:#56606d; --line:#d9dfe6;
+  --accent:#0a6c74; --accent-soft:#d6eef0; --accent-ink:#ffffff;
+  --hl:#ffe58a; --good:#13733a; --good-soft:#dcf2e3; --bad:#b3261e; --bad-soft:#fbe1df;
+  --warn:#8f5400; --warn-soft:#fcebc9; --info:#2748b5; --info-soft:#e1e8fb;
+  --shadow:0 1px 2px rgba(15,25,40,.06),0 8px 24px rgba(15,25,40,.05);
+  --f-body:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-head:'Space Grotesk','Cairo',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1117; --surface:#151b23; --surface2:#1e2630; --ink:#e6eaef; --muted:#9aa6b5; --line:#2a333f;
+    --accent:#4fd8e0; --accent-soft:#11373b; --accent-ink:#04282b;
+    --hl:#6b5a12; --good:#5fe08c; --good-soft:#12301f; --bad:#ff8f86; --bad-soft:#3b1815;
+    --warn:#f6bd55; --warn-soft:#3a2a0c; --info:#9bb6ff; --info-soft:#1a2644;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117; --surface:#151b23; --surface2:#1e2630; --ink:#e6eaef; --muted:#9aa6b5; --line:#2a333f;
+  --accent:#4fd8e0; --accent-soft:#11373b; --accent-ink:#04282b;
+  --hl:#6b5a12; --good:#5fe08c; --good-soft:#12301f; --bad:#ff8f86; --bad-soft:#3b1815;
+  --warn:#f6bd55; --warn-soft:#3a2a0c; --info:#9bb6ff; --info-soft:#1a2644;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.75 var(--f-body);overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+.wrap{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,.fc:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
 
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
+.brand h1{margin:0;font:700 1.15rem/1.2 var(--f-head);letter-spacing:-.01em}
+.brand p{margin:0;font-size:.78rem;color:var(--muted);line-height:1.3}
+.actions{display:flex;gap:8px;flex-shrink:0}
+.ibtn{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:6px 14px;font-size:.82rem;font-weight:600}
+.ibtn:hover{border-color:var(--accent)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-block:8px 10px;scrollbar-width:thin}
+.tab{flex:0 0 auto;border:1px solid transparent;background:transparent;border-radius:999px;padding:6px 16px;font-weight:600;font-size:.9rem;color:var(--muted);white-space:nowrap;transition:background .2s,color .2s}
+.tab:hover{color:var(--ink);background:var(--surface2)}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+
+main{padding-block:22px 80px}
+.panel{animation:rise .35s ease both}
+@keyframes rise{from{opacity:.001;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.panel{animation:none}*{transition:none!important;scroll-behavior:auto!important}}
+
+h2.ph{font:700 1.6rem/1.25 var(--f-head);letter-spacing:-.015em;margin:4px 0 6px;text-wrap:balance}
+p.lede{color:var(--muted);margin:0 0 22px;max-width:65ch}
+h3{font:700 1.15rem/1.35 var(--f-head);margin:0}
+h4{font:700 .95rem/1.4 var(--f-head);margin:18px 0 6px;color:var(--accent)}
+p{margin:.55em 0}
+ul,ol{margin:.5em 0;padding-inline-start:1.4em}
+li{margin:.25em 0}
+mark{background:var(--hl);color:inherit;padding:0 .25em;border-radius:4px}
+b,strong{font-weight:700}
+code,.mono{font-family:var(--f-mono);font-size:.88em;background:var(--surface2);padding:.1em .45em;border-radius:6px;direction:ltr;unicode-bidi:isolate}
+.en{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.ltr{direction:ltr;text-align:left}
+.rtl{direction:rtl;text-align:right}
+
+/* collapsible sections */
+details.sec{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 14px;box-shadow:var(--shadow)}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;user-select:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary .num{flex:0 0 auto;min-width:2.1rem;height:2.1rem;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font:700 .9rem var(--f-head)}
+details.sec>summary h3{flex:1;min-width:0;unicode-bidi:plaintext}
+details.sec>summary::after{content:"";flex:0 0 auto;width:9px;height:9px;border-inline-end:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);transition:transform .25s}
+details.sec[open]>summary::after{transform:rotate(-135deg)}
+details.sec[open]>summary{border-bottom:1px solid var(--line)}
+.body{padding:6px 18px 18px}
+.body>*:first-child{margin-top:12px}
+
+/* callouts */
+.box{border-radius:12px;padding:12px 16px;margin:14px 0;border:1px solid var(--line);background:var(--surface2)}
+.box .lbl{display:block;font:700 .72rem/1.2 var(--f-head);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.box p:first-of-type{margin-top:0}.box p:last-child{margin-bottom:0}
+.def{background:var(--info-soft);border-color:transparent}.def .lbl{color:var(--info)}
+.def{direction:ltr;text-align:left;font-size:.98rem}
+.ana{background:var(--accent-soft);border-color:transparent}.ana .lbl{color:var(--accent)}
+.mem{background:var(--warn-soft);border-color:transparent}.mem .lbl{color:var(--warn)}
+.trap{background:var(--bad-soft);border-color:transparent}.trap .lbl{color:var(--bad)}
+.key{background:var(--good-soft);border-color:transparent}.key .lbl{color:var(--good)}
+.x{display:inline-block;font:700 .66rem/1 var(--f-head);letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px;background:var(--surface2);color:var(--muted);border:1px solid var(--line);vertical-align:middle;margin-inline:4px}
+
+/* tables */
+.tw{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.93rem;line-height:1.55}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:start}
+th{background:var(--surface2);font:700 .8rem var(--f-head);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700}
+
+/* grids / chips */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.tile h4{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.88rem;font-weight:600;direction:ltr}
+.chip.a{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;direction:ltr;margin:12px 0}
+.flow .chip{padding:6px 14px}
+.flow i{font-style:normal;color:var(--muted)}
+
+/* svg */
+.fig{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px;overflow-x:auto;direction:ltr}
+.fig svg{display:block;width:100%;min-width:560px;height:auto}
+.fig figcaption{font-size:.82rem;color:var(--muted);text-align:center;margin-top:4px;unicode-bidi:plaintext}
+.sb{fill:var(--surface2);stroke:var(--accent);stroke-width:1.6}
+.sb2{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.6}
+.st{fill:var(--ink);font:700 14px var(--f-head)}
+.sm{fill:var(--muted);font:600 13px var(--f-body)}
+.sl{stroke:var(--ink);stroke-width:1.8;fill:none}
+.sd{stroke:var(--warn);stroke-width:1.8;stroke-dasharray:6 4;fill:none}
+.ah{fill:var(--ink)}.ah2{fill:var(--warn)}
+
+/* taxonomy */
+.tax{direction:ltr;text-align:center;margin:14px 0}
+.tax .root{display:inline-block;background:var(--ink);color:var(--bg);font:700 1rem var(--f-head);padding:8px 26px;border-radius:10px}
+.tax .cols{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-top:14px}
+.tax .col{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tax .n1{display:block;font:700 1rem var(--f-head);color:var(--accent-ink);background:var(--accent);border-radius:8px;padding:6px;margin-bottom:10px}
+.tax .n1.as{background:var(--warn);color:var(--bg)}
+.tax .subs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tax .sub{background:var(--surface2);border-radius:10px;padding:8px;min-width:0}
+.tax .sub b{display:block;font:700 .85rem var(--f-head);margin-bottom:4px}
+.tax ul{list-style:none;margin:0;padding:0;text-align:left}
+.tax li{margin:2px 0;font-family:var(--f-mono);font-size:.85rem;padding:2px 8px;border-radius:6px;background:var(--surface)}
+.tax li.red{background:#d92d20;color:#fff;font-weight:700}
+.tax .rule{margin-top:10px;border:1px dashed var(--muted);border-radius:8px;padding:6px 8px;font-family:var(--f-mono);font-size:.82rem;text-align:left}
+@media (max-width:640px){.tax .cols,.tax .subs{grid-template-columns:1fr}}
+
+/* alphabet strip + tools */
+.strip{overflow-x:auto;direction:ltr;margin:10px 0}
+.strip .r{display:grid;grid-template-columns:repeat(26,minmax(24px,1fr));gap:2px;min-width:680px;margin-bottom:2px}
+.strip .c{font:700 .8rem var(--f-mono);text-align:center;padding:5px 0;border-radius:4px;background:var(--surface2)}
+.strip .r.p .c{background:var(--accent);color:var(--accent-ink)}
+.strip .c.on{outline:2px solid var(--warn);background:var(--hl);color:var(--ink)}
+.tool{background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:16px 0;direction:ltr;text-align:left}
+.tool h4{margin-top:0}
+.tool label{display:block;font-size:.82rem;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.tool input[type=text],.tool textarea{width:100%;font:500 1rem var(--f-mono);padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.tool input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:6px 0}
+.seg button{border:0;background:transparent;padding:6px 16px;font-weight:600;font-size:.88rem}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.out{font:700 1.15rem var(--f-mono);background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:10px;min-height:2.6rem;overflow-wrap:anywhere;margin-top:6px}
+.rails{overflow-x:auto;margin-top:10px}
+.rails .g{display:grid;gap:3px;min-width:max-content}
+.rails .c{width:26px;height:30px;display:grid;place-items:center;font:700 .88rem var(--f-mono);border-radius:6px}
+.rails .t{background:var(--accent);color:var(--accent-ink)}.rails .b{background:var(--warn);color:var(--bg)}.rails .e{background:transparent}
+
+/* mcq */
+.score{z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.score .row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;font-weight:700;font-size:.92rem}
+.pbar{height:7px;background:var(--surface2);border-radius:99px;margin-top:8px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center;direction:ltr}
+.fb{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-weight:600;font-size:.86rem}
+.fb[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;direction:ltr;text-align:left;animation:rise .3s ease both}
+.q.still{animation:none}
+.q .qh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.q .qn{font:700 .85rem var(--f-head);color:var(--muted)}
+.lv{font:700 .68rem/1 var(--f-head);text-transform:uppercase;letter-spacing:.07em;padding:4px 8px;border-radius:999px}
+.lv.easy{background:var(--good-soft);color:var(--good)}.lv.medium{background:var(--info-soft);color:var(--info)}
+.lv.hard{background:var(--warn-soft);color:var(--warn)}.lv.tricky{background:var(--bad-soft);color:var(--bad)}
+.q .qt{font-weight:600;margin:0 0 10px}
+.opt{display:flex;gap:10px;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px;margin:6px 0;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .l{flex:0 0 auto;font:700 .85rem var(--f-mono);color:var(--muted);padding-top:2px}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--good);background:var(--good-soft)}
+.opt.no{border-color:var(--bad);background:var(--bad-soft)}
+.q .ex{margin-top:10px;direction:rtl;text-align:right;display:none}
+.q.done .ex.show{display:block;animation:rise .25s ease both}
+.q .ln{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sm-btn{border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:3px 12px;font-size:.82rem;font-weight:600}
+
+@media (min-width:700px){.score{position:sticky;top:calc(env(safe-area-inset-top,0px) + 124px)}}
+@media (max-width:520px){.brand p{display:none}.brand h1{font-size:1rem}.ibtn{padding:5px 11px;font-size:.78rem}.bar{padding-block:8px}.tabs{padding-block:4px 8px}h2.ph{font-size:1.35rem}.body{padding-inline:14px}}
+
+/* RSA lab + S-Box */
+.lab{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:6px 0 10px}
+.lab input[type=number]{width:100%;font:500 1rem var(--f-mono);padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.steps{margin:10px 0 0;padding:0;list-style:none;direction:ltr;text-align:left}
+.steps li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px dashed var(--line);margin:0;font-size:.95rem}
+.steps li:last-child{border-bottom:0}
+.steps .k{flex:0 0 92px;font:700 .74rem var(--f-head);letter-spacing:.02em;text-transform:none;color:var(--muted)}
+.steps .v{font-family:var(--f-mono);font-size:.9rem;min-width:0;overflow-wrap:anywhere}
+.steps .v b{background:var(--hl);padding:0 .25em;border-radius:4px}
+.steps .bad{color:var(--bad);font-weight:700}
+.sbx{overflow-x:auto;direction:ltr;margin:10px 0}
+.sbx table{min-width:600px;font:600 .82rem var(--f-mono);text-align:center;border-collapse:separate;border-spacing:2px}
+.sbx th{padding:5px 0;background:var(--surface2);color:var(--muted);font:700 .78rem var(--f-mono);text-transform:none;letter-spacing:0;border-radius:4px;border:0}
+.sbx td{padding:5px 0;background:var(--surface2);border:0;border-radius:4px;font-weight:600;cursor:pointer}
+.sbx td:first-child{font-weight:600}
+.sbx td.rw{background:var(--accent-soft)}
+.sbx td.sel{background:var(--accent);color:var(--accent-ink);outline:2px solid var(--warn)}
+.sbx th.on{background:var(--accent);color:var(--accent-ink)}
+
+/* QA additions */
+.code{direction:ltr;text-align:left;font:500 .86rem/1.75 var(--f-mono);background:var(--surface2);border-radius:10px;padding:8px 6px;overflow-x:auto;margin:8px 0}
+.code .cl{display:flex;gap:10px;padding:0 8px;border-radius:6px;white-space:pre;min-width:max-content}
+.code .no{color:var(--muted);flex:0 0 1.5em;text-align:right}
+.code .cx{background:var(--good-soft)}
+.code .cn{opacity:.75}
+.mx{display:grid;grid-template-columns:92px 1fr 1fr;gap:6px;margin:14px 0;direction:ltr;text-align:left;min-width:0}
+.mx .h{display:grid;place-items:center;text-align:center;font:700 .8rem var(--f-head);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--surface2);border-radius:8px;padding:6px}
+.mx .c{border-radius:10px;padding:10px 12px;font-size:.9rem;line-height:1.55;min-width:0}
+.mx .hh{background:var(--bad-soft)}.mx .hl{background:var(--warn-soft)}.mx .lh{background:var(--info-soft)}.mx .ll{background:var(--good-soft)}
+.mx .c b{display:block;font:700 .75rem var(--f-head);letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
+@media (max-width:520px){.mx{grid-template-columns:64px 1fr 1fr}.mx .c{font-size:.8rem;padding:8px}}
+.sts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;direction:ltr}
+.stp{background:var(--surface2);border-radius:12px;padding:12px 14px;margin-top:8px;direction:ltr;text-align:left}
+.stp h5{margin:0 0 4px;font:700 1rem var(--f-head)}
+.stp p{margin:.3em 0}
+.scn{font-weight:600;margin:6px 0 10px;direction:ltr;text-align:left}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:ltr}
+.quad button{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-weight:600;font-size:.88rem;text-align:left}
+.quad button:hover:not(:disabled){border-color:var(--accent)}
+.quad button.ok{border-color:var(--good);background:var(--good-soft)}.quad button.no{border-color:var(--bad);background:var(--bad-soft)}
+.covs{display:flex;flex-wrap:wrap;gap:8px 16px;font-weight:700;margin:8px 0}
+.covs span{background:var(--accent-soft);border-radius:999px;padding:3px 14px}
+.tl{margin:6px 0;padding:0;list-style:none;direction:ltr;text-align:left;font:500 .85rem var(--f-mono)}
+.tl li{padding:2px 0;margin:0}
+.pc{direction:ltr;text-align:left;white-space:pre;overflow-x:auto;font:500 .84rem/1.6 var(--f-mono);background:var(--surface2);border-radius:10px;padding:10px 12px;margin:8px 0}
+.lane{display:flex;gap:2px;direction:ltr;margin:4px 0;align-items:center;font:600 .8rem var(--f-mono)}
+.lane b{flex:0 0 64px;font-weight:600;color:var(--muted)}
+.lane i{flex:1;min-width:0;text-align:center;font-style:normal;border-radius:5px;padding:5px 0}
+.lane .a{background:var(--accent-soft)}.lane .b2{background:var(--warn-soft)}.lane .z{background:var(--surface2);color:var(--muted)}
+.mbx{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;direction:ltr;margin:6px 0}
+.mbx span{background:var(--accent-soft);border-radius:8px;padding:4px 10px;font:600 .82rem var(--f-mono)}
+.lg{direction:ltr;text-align:left;font:500 .82rem/1.6 var(--f-mono);margin:8px 0;padding:0;list-style:none}
+.big{font:700 1.3rem var(--f-head);direction:ltr}
+.tok{display:flex;flex-wrap:wrap;gap:6px;direction:ltr;margin:6px 0}
+.tok span{background:var(--accent-soft);border-radius:8px;padding:3px 9px;font:600 .8rem var(--f-mono)}
+.tok span.e{background:var(--bad-soft)}
+/* written + flashcards + misc */
+details.wq{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;direction:ltr;text-align:left}
+details.wq>summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:600;display:flex;gap:10px;align-items:flex-start}
+details.wq>summary::-webkit-details-marker{display:none}
+details.wq>summary .mk{flex:0 0 auto;font:700 .72rem var(--f-head);background:var(--accent-soft);color:var(--accent);padding:3px 9px;border-radius:999px;white-space:nowrap}
+details.wq>summary .t{flex:1;min-width:0}
+details.wq[open]>summary{border-bottom:1px solid var(--line)}
+.ans{padding:4px 16px 14px}
+.ans h5{font:700 .8rem var(--f-head);letter-spacing:.06em;text-transform:uppercase;color:var(--good);margin:14px 0 4px}
+.ans pre{white-space:pre;overflow-x:auto;background:var(--surface2);padding:10px 12px;border-radius:10px;font:500 .85rem/1.5 var(--f-mono);margin:8px 0}
+.fcw{perspective:1000px;margin:14px 0}
+.fc{position:relative;min-height:250px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;border-radius:16px}
+.fc.flip{transform:rotateY(180deg)}
+.fc .face{position:absolute;inset:0;overflow:auto;backface-visibility:hidden;border-radius:16px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;box-shadow:var(--shadow)}
+.fc .back{transform:rotateY(180deg);background:var(--accent-soft)}
+.fc .face small{position:absolute;top:10px;inset-inline-start:14px;font:700 .7rem var(--f-head);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fc .face div{font-weight:600;font-size:1.05rem;overflow-wrap:anywhere}
+.fcn{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;direction:ltr}
+.sheet{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));direction:ltr;text-align:left}
+.sheet .tile{box-shadow:var(--shadow)}
+.sheet .tile h4{margin:0 0 6px}
+.sheet ul{padding-inline-start:1.1em;margin:.3em 0}
+.sheet li{margin:.15em 0;font-size:.93rem;line-height:1.55}
+.ck{display:flex;gap:10px;align-items:flex-start;margin:6px 0;direction:ltr;text-align:left}
+.ck input{margin-top:6px;width:18px;height:18px;accent-color:var(--accent);flex:0 0 auto}
+.ck input:checked+span{color:var(--muted);text-decoration:line-through}
+.hide-x .x{display:none}
+</style>
+<style>[hidden]{display:none!important}</style>
+</head>
+<body>
+<div class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand"><h1>MiniPL in F#</h1><p>PL3 &middot; Lecture 5 &middot; Lexer &middot; Parser &middot; Evaluator</p></div>
+      <div class="actions">
+        <button class="ibtn" id="expandAll" type="button">Expand all</button>
+        <button class="ibtn" id="themeBtn" type="button" aria-label="Toggle dark or light mode">Dark</button>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" data-tab="explain" id="t-explain">1 · Explanation</button>
+      <button class="tab" role="tab" data-tab="summary" id="t-summary">2 · Summary</button>
+      <button class="tab" role="tab" data-tab="memory" id="t-memory">3 · Memory</button>
+      <button class="tab" role="tab" data-tab="mcq" id="t-mcq">4 · MCQs</button>
+      <button class="tab" role="tab" data-tab="written" id="t-written">5 · Written</button>
+      <button class="tab" role="tab" data-tab="revision" id="t-revision">6 · Revision</button>
+    </div>
+  </div>
+</div>
+<main class="wrap">
+<section class="panel" id="p-explain" hidden dir="rtl">
+<h2 class="ph">Phase 1 · Deep Understanding</h2>
+<p class="lede">الملف 6 صفحات (14 section). كل جزء متشرح، وفي الآخر <b>MiniPL Playground</b> بيشغّل الـ lexer والـ parser والـ evaluator فعليًا في المتصفح. أي حاجة من برّه الملف عليها علامة <span class="x">extra</span>.</p>
+
+<div class="box key"><span class="lbl">خريطة المادة</span>
+<div class="flow"><span class="chip a">Source</span><i>→</i><span class="chip">Lexer</span><i>→</i><span class="chip">Tokens</span><i>→</i><span class="chip a">Parser</span><i>→</i><span class="chip">AST</span><i>→</i><span class="chip">Evaluator + Env</span><i>→</i><span class="chip">Result</span></div>
+<p>القصة في جملة: <mark>الـ lexer بيقطّع النص لـ tokens، الـ parser بيرتّبهم في شجرة (AST) حسب الـ grammar، والـ evaluator بيمشي على الشجرة ويحسب النتيجة باستخدام environment immutable.</mark></p></div>
+
+<!-- 1 -->
+<details class="sec" open><summary><span class="num">1</span><h3>Introduction &amp; Learning Objectives <span class="en" style="font-weight:600;color:var(--muted)">(Section 1)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p>A language implementation <mark>translates or executes structured instructions</mark>. Students will:</p>
+<ul dir="ltr" style="text-align:left"><li>distinguish <b>compilers and interpreters</b></li><li><b>tokenize</b> source code</li><li>define <b>grammar</b></li><li>build <b>abstract syntax trees (ASTs)</b></li><li>implement <b>recursive descent parsing</b></li><li><b>evaluate expressions</b> and manage <b>immutable environments</b></li></ul></div>
+<p dir="ltr" style="text-align:left"><b>Format:</b> 120-minute lecture + 120-minute lab. <b>Prerequisites:</b> recursion, pattern matching, discriminated unions and functional programming.</p>
+<div class="box ana"><span class="lbl">تشبيه</span><p>اللغة زي <b>لغة بشرية</b>: الأول بتفصل الكلمات (lexer)، بعدين بتتأكد إن الجملة مترتبة صح (parser)، وبعدين بتفهم المعنى وتنفّذه (evaluator).</p></div>
+</div></details>
+
+<!-- 2 -->
+<details class="sec"><summary><span class="num">2</span><h3>Compilers vs Interpreters <span class="en" style="font-weight:600;color:var(--muted)">(Section 2)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p>A <b>compiler</b> translates source into a <mark>target representation</mark> such as machine code, bytecode or intermediate language. An <b>interpreter</b> <mark>evaluates a program or its intermediate representation</mark>. Modern implementations may <mark>combine both approaches</mark>.</p>
+<p>F# normally compiles to <b>Common Intermediate Language (CIL)</b>, which .NET typically <b>JIT-compiles</b> into native machine code.</p></div>
+<pre class="pc">Source -&gt; Compiler -&gt; Target code -&gt; Execution
+Source -&gt; Interpreter -&gt; Result
+F# -&gt; CIL -&gt; .NET JIT -&gt; Native code</pre>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>Compiler</th><th>Interpreter</th></tr></thead><tbody>
+<tr><td>Does</td><td>Translates source to target code</td><td>Evaluates program / its intermediate representation</td></tr>
+<tr><td>Output</td><td>Target code (machine code, bytecode, IL) then execution</td><td>The result directly</td></tr>
+<tr><td>Example here</td><td>F# → CIL → JIT → native</td><td>MiniPL (our evaluator)</td></tr></tbody></table></div>
+<div class="box ana"><span class="lbl">تشبيه</span><p><b>Compiler</b> = مترجم بيترجم الكتاب كله ويسلّمهولك مكتوب. <b>Interpreter</b> = مترجم فوري بيترجم جملة جملة وأنت بتتكلم.</p></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul><li>F# مش interpreted عادي: بيتعمل compile لـ <b>CIL</b> وبعدين الـ <b>JIT</b> بيحوّله native.</li><li>التنفيذ بيحصل بعد الـ target code في الـ compiler، لكن الـ interpreter بيدّي الـ result مباشرة.</li></ul></div>
+</div></details>
+
+<!-- 3 -->
+<details class="sec"><summary><span class="num">3</span><h3>Language Processing Pipeline <span class="en" style="font-weight:600;color:var(--muted)">(Section 3)</span></h3></summary><div class="body">
+<pre class="pc">Source -&gt; Lexer -&gt; Tokens -&gt; Parser -&gt; AST
+       -&gt; Semantic checks -&gt; Evaluator -&gt; Result</pre>
+<div class="tw"><table dir="ltr"><thead><tr><th>Stage</th><th>Job</th></tr></thead><tbody>
+<tr><td>Lexer</td><td>Recognizes individual elements (tokens)</td></tr>
+<tr><td>Parser</td><td>Validates their <b>arrangement</b></td></tr>
+<tr><td>Semantic analysis</td><td>Checks <b>meaning, scope and types</b></td></tr>
+<tr><td>Evaluator</td><td>Computes the result</td></tr></tbody></table></div>
+<div class="box key"><span class="lbl">ملاحظة الملف</span><p dir="ltr" style="text-align:left">Our interpreter performs <b>some semantic checks during evaluation</b> instead of using a separate static analyzer. (مثلًا: undefined variable بتتكشف وقت الـ evaluate.)</p></div>
+<div class="box mem"><span class="lbl">Trigger</span><p dir="ltr">Lexer = <b>words</b> · Parser = <b>grammar</b> · Semantic = <b>meaning</b> · Evaluator = <b>action</b></p></div>
+</div></details>
+
+<!-- 4 -->
+<details class="sec"><summary><span class="num">4</span><h3>MiniPL Language Specification <span class="en" style="font-weight:600;color:var(--muted)">(Section 4)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p>MiniPL supports: <b>32-bit integer arithmetic</b>, <b>unary negation</b>, <b>parentheses</b>, <b>global variable declarations</b>, <b>variable references</b>, <b>expression statements</b> and <b>print statements</b>. <mark>Semicolons terminate statements.</mark></p>
+<p><b>Future extensions:</b> functions, loops, strings and static typing.</p></div>
+<pre class="pc">let x = 10;
+let y = 20;
+let z = x + y * 2;
+print z;
+print (x + y) * 2;
+print -x;
+// Expected output: 50, 60, -10 (comment not MiniPL syntax)</pre>
+<ul>
+<li><span class="mono">z = 10 + 20 × 2 = 50</span> · <span class="mono">(10 + 20) × 2 = 60</span> · <span class="mono">-x = -10</span></li>
+<li>الـ comment في الـ slide <b>مش</b> جزء من MiniPL. لو حطّيته في الـ source هيدّي lexical error: الـ <span class="mono">//</span> تتقسم لـ TDivide اتنين، والكلمات identifiers، وأول <span class="mono">:</span> هيدّي <span class="mono">Unexpected ':'</span>.</li></ul>
+<div class="box mem"><span class="lbl">Trigger</span><p dir="ltr"><b>L</b>et · <b>P</b>rint · <b>E</b>xpression · all end with <b>;</b> · ints are <b>32-bit</b></p></div>
+</div></details>
+
+<!-- 5 -->
+<details class="sec"><summary><span class="num">5</span><h3>Lexical Analysis <span class="en" style="font-weight:600;color:var(--muted)">(Section 5 + 5.1)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p>Lexical analysis converts <mark>characters into tokens</mark>. <b>Keywords</b> are <span class="mono">let</span> and <span class="mono">print</span>; <b>identifiers</b> start with a <mark>letter or underscore</mark> and may contain digits thereafter. <b>Integers</b> contain ASCII digits. <mark>Whitespace is ignored</mark>; unknown characters cause <mark>lexical errors</mark>.</p></div>
+<pre class="pc">type Token =
+    | TInt of int | TIdentifier of string
+    | TLet | TPrint | TPlus | TMinus
+    | TMultiply | TDivide | TEquals
+    | TLParen | TRParen | TSemicolon | TEOF</pre>
+<p>13 token cases: <b>TInt, TIdentifier</b> (بيشيلوا قيمة) + <b>TLet, TPrint, TPlus, TMinus, TMultiply, TDivide, TEquals, TLParen, TRParen, TSemicolon, TEOF</b>.</p>
+<pre class="pc">open System
 let tokenize (source: string) : Token list =
- let length = source.Length
- let isStart c = Char.IsLetter c || c = '_'
- let isPart c = Char.IsLetterOrDigit c || c = '_'
- let isDigit c = c >= '0' && c <= '9'
- let rec scanWhile predicate i =
-   if i < length && predicate source.[i] then scanWhile predicate (i + 1)
-   else i
- let rec scan i acc =
-   if i >= length then List.rev (TEOF :: acc)
-   else
-     match source.[i] with
-     | c when Char.IsWhiteSpace c -> scan (i+1) acc
-     | c when isDigit c -> ...      // TInt
-     | c when isStart c -> ...      // keyword or TIdentifier
-     | '+' -> scan (i+1) (TPlus :: acc)   // ... and - * / = ( ) ;
-     | c -> failwithf "Unexpected '%c' at %d" c i
- scan 0 []
-(abridged: the digit and identifier branches are shown in full in the slides)`,
-supp:"Supplementary: tokens are built in reverse with :: and reversed once at the end because prepending to an F# list is O(1). Also, 'letter' is one identifier (the whole word is scanned), and '1x' lexes as TInt 1 then TIdentifier x (no lexical error).",
-exam:"MEMORIZE keyword list, identifier rule, token list of the example, O(n)/O(n). UNDERSTAND why TEOF ends the list and why unknown chars fail here but 5 + * 3 does not. Trap: bad arrangement is a parser problem, not a lexer problem.",
-chk:[["List the keywords.","let and print."],["What tokens does 'x1 = 7;' produce?","TIdentifier \"x1\"; TEquals; TInt 7; TSemicolon; TEOF."],["Does the lexer reject '5 + * 3'?","No. All tokens are valid; the parser rejects the arrangement."]]},
-{t:"Syntax, grammar, ambiguity, precedence",imp:"HIGH",
-intro:"Valid tokens are not enough; their order must follow rules. Grammars state those rules precisely and, if designed well, make each expression mean exactly one thing.",
-simple:"Grammar is the 'sentence structure' rule book. An ambiguous rule book lets one sentence be read two ways, such as 5 + 3 * 2.",
-def:"<b>Syntax</b> defines valid token arrangements. A <b>context-free grammar</b> G = (V, Σ, P, S): nonterminals, terminals, production rules, start symbol. <b>BNF</b> describes productions. An <b>ambiguous grammar</b> permits more than one parse tree for the same input. Precedence: parentheses, unary negation, * and /, then + and −. Binary operators associate <b>left</b>.",
-steps:["Naive grammar &lt;expression&gt; ::= &lt;number&gt; | e \"+\" e | e \"*\" e is ambiguous.","5 + 3 * 2 has two trees: 5 + (3*2) = 11 (correct) and (5+3) * 2 = 16.","Fix: layer the grammar (expression → term → unary → primary) so higher precedence sits deeper.","Left associativity: 10 - 3 - 2 = (10-3)-2 = 5."],
-analogy:"'Old men and women' can mean two things; arithmetic needs exactly one reading. Limit: precedence is a convention, not meaning from the world.",
-ex:"Source EBNF: program ::= { statement } EOF; statement ::= \"let\" identifier \"=\" expression \";\" | \"print\" expression \";\" | expression \";\"; expression ::= term { (\"+\"|\"-\") term }; term ::= unary { (\"*\"|\"/\") unary }; unary ::= \"-\" unary | primary; primary ::= integer | identifier | \"(\" expression \")\". Repetition is implemented by left-associative accumulation.",
-code:`program    ::= { statement } EOF
+    let length = source.Length
+    let isStart c = Char.IsLetter c || c = '_'
+    let isPart c = Char.IsLetterOrDigit c || c = '_'
+    let isDigit c = c &gt;= '0' &amp;&amp; c &lt;= '9'
+    let rec scanWhile predicate i =
+        if i &lt; length &amp;&amp; predicate source.[i] then
+            scanWhile predicate (i + 1)
+        else i
+    let rec scan i acc =
+        if i &gt;= length then List.rev (TEOF :: acc)
+        else
+            match source.[i] with
+            | c when Char.IsWhiteSpace c -&gt; scan (i+1) acc
+            | c when isDigit c -&gt;
+                let j = scanWhile isDigit i
+                scan j (TInt (int (source.Substring(i,j-i))) :: acc)
+            | c when isStart c -&gt;
+                let j = scanWhile isPart i
+                let token =
+                    match source.Substring(i,j-i) with
+                    | "let" -&gt; TLet
+                    | "print" -&gt; TPrint
+                    | word -&gt; TIdentifier word
+                scan j (token :: acc)
+            | '+' -&gt; scan (i+1) (TPlus :: acc)
+            | '-' -&gt; scan (i+1) (TMinus :: acc)
+            | '*' -&gt; scan (i+1) (TMultiply :: acc)
+            | '/' -&gt; scan (i+1) (TDivide :: acc)
+            | '=' -&gt; scan (i+1) (TEquals :: acc)
+            | '(' -&gt; scan (i+1) (TLParen :: acc)
+            | ')' -&gt; scan (i+1) (TRParen :: acc)
+            | ';' -&gt; scan (i+1) (TSemicolon :: acc)
+            | c -&gt; failwithf "Unexpected '%c' at %d" c i
+    scan 0 []</pre>
+<h4>إزاي بيشتغل؟</h4>
+<ol>
+<li><span class="mono">scan i acc</span>: recursive، <b>i</b> = الموقع الحالي، <b>acc</b> = الـ tokens المتجمعة (معكوسة).</li>
+<li>لو <span class="mono">i &gt;= length</span> ← <span class="mono">List.rev (TEOF :: acc)</span>: يضيف <b>TEOF</b> ويعكس القايمة.</li>
+<li>مسافة ← تتجاهل. رقم ← <span class="mono">scanWhile isDigit</span> ويعمل <span class="mono">TInt</span>. حرف أو <span class="mono">_</span> ← <span class="mono">scanWhile isPart</span> ويشوف: <span class="mono">let</span> / <span class="mono">print</span> / غير كده <span class="mono">TIdentifier</span>.</li>
+<li>رموز: <span class="mono">+ - * / = ( ) ;</span> كلها token واحد. غير كده ← <span class="mono">failwithf "Unexpected '%c' at %d"</span>.</li></ol>
+<h4>5.1 Testing and complexity</h4>
+<pre class="pc">tokenize "let x = 5 + 3 * 2;" |&gt; printfn "%A"
+// [TLet; TIdentifier "x"; TEquals; TInt 5; TPlus;
+//  TInt 3; TMultiply; TInt 2; TSemicolon; TEOF]</pre>
+<p dir="ltr" style="text-align:left">The lexer takes <b>O(n) time</b> and <b>O(n) worst-case space</b> for n source characters. Integer literals <b>outside the supported range</b> cause conversion errors.</p>
+<div class="box ana"><span class="lbl">تشبيه</span><p>الـ lexer زي <b>واحد بيقصّ جملة لكلمات بالمقص</b> من غير ما يفهم المعنى. <span class="mono">5 + * 3</span> هتتقص تمام (5, +, *, 3) والمشكلة هتظهر عند الـ parser.</p></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li>الـ identifier يبدأ بـ <b>letter أو _</b> مش رقم. <span class="mono">x1</span> identifier واحد، لكن <span class="mono">1x</span> (<span class="x">extra</span>) بيطلع <b>TInt 1</b> وبعدها <b>TIdentifier "x"</b>.</li>
+<li>الـ lexer <b>مش بيتحقق</b> من الترتيب: ده شغل الـ parser.</li>
+<li><span class="mono">let</span> و<span class="mono">print</span> keywords. <span class="mono">Let</span> بحرف كبير identifier عادي <span class="x">extra</span> (المقارنة case-sensitive).</li>
+<li>Lexical error مثال: <span class="mono">let x = 5 @ 3;</span> ← <span class="mono">Unexpected '@' at 10</span> <span class="x">extra</span>.</li></ul></div>
+</div></details>
+
+<!-- 6 -->
+<details class="sec"><summary><span class="num">6</span><h3>Syntax &amp; Formal Grammar <span class="en" style="font-weight:600;color:var(--muted)">(Section 6)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p><b>Syntax</b> defines valid token arrangements. For example, <span class="mono">5 + * 3</span> contains <mark>recognizable tokens but is syntactically invalid</mark>.</p>
+<p>A <b>context-free grammar</b> <span class="mono">G = (V, Σ, P, S)</span> consists of <b>nonterminals</b> (V), <b>terminals</b> (Σ), <b>production rules</b> (P) and a <b>start symbol</b> (S). <b>BNF</b> describes production rules.</p></div>
+<pre class="pc">&lt;expression&gt; ::= &lt;number&gt;
+               | &lt;expression&gt; "+" &lt;expression&gt;
+               | &lt;expression&gt; "*" &lt;expression&gt;</pre>
+<div class="tw"><table dir="ltr"><thead><tr><th>Symbol</th><th>Stands for</th><th>Here</th></tr></thead><tbody>
+<tr><td>V</td><td>Nonterminals</td><td>&lt;expression&gt;</td></tr><tr><td>Σ</td><td>Terminals</td><td>number, "+", "*"</td></tr><tr><td>P</td><td>Production rules</td><td>the 3 alternatives</td></tr><tr><td>S</td><td>Start symbol</td><td>&lt;expression&gt;</td></tr></tbody></table></div>
+<div class="box mem"><span class="lbl">Mnemonic</span><p dir="ltr"><b>G = (V, Σ, P, S)</b>: "<b>V</b>ery <b>S</b>mart <b>P</b>eople <b>S</b>tudy" → Variables(nonterminals), Sigma(terminals), Productions, Start</p></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul><li>Σ = <b>terminals</b>، V = <b>nonterminals</b>. ماتعكسهمش.</li><li>الـ lexer يقبل <span class="mono">5 + * 3</span> والـ parser يرفضه.</li></ul></div>
+</div></details>
+
+<!-- 7 -->
+<details class="sec"><summary><span class="num">7</span><h3>Ambiguity, Precedence, Associativity <span class="en" style="font-weight:600;color:var(--muted)">(Section 7 + 7.1)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span>
+<p>An <b>ambiguous grammar</b> permits <mark>more than one parse tree for the same input</mark>. For <span class="mono">5 + 3 * 2</span>, the correct grouping is <span class="mono">5 + (3 * 2) = 11</span>, not <span class="mono">(5 + 3) * 2 = 16</span>.</p>
+<p><b>Precedence</b> (highest first): <mark>parentheses</mark> → <mark>unary negation</mark> → <mark>multiplication/division</mark> → <mark>addition/subtraction</mark>. Binary operators <mark>associate left</mark>: <span class="mono">10 - 3 - 2 = 5</span>.</p></div>
+<div class="grid">
+<div class="tile"><h4 dir="ltr">Correct: 5 + (3 * 2) = 11</h4><pre class="pc">    +
+   / \
+  5   *
+     / \
+    3   2</pre></div>
+<div class="tile"><h4 dir="ltr">Wrong: (5 + 3) * 2 = 16</h4><pre class="pc">      *
+     / \
+    +   2
+   / \
+  5   3</pre></div></div>
+<div class="tw"><table dir="ltr"><thead><tr><th>Level</th><th>Operators</th><th>Associativity</th></tr></thead><tbody>
+<tr><td>1 (highest)</td><td>( )</td><td>override</td></tr><tr><td>2</td><td>unary −</td><td>right (recursive <span class="mono">"-" unary</span>)</td></tr><tr><td>3</td><td>* /</td><td>left</td></tr><tr><td>4</td><td>+ −</td><td>left</td></tr></tbody></table></div>
+<h4>7.1 Unambiguous EBNF grammar</h4>
+<pre class="pc">program    ::= { statement } EOF
 statement  ::= "let" identifier "=" expression ";"
              | "print" expression ";"
              | expression ";"
 expression ::= term { ("+" | "-") term }
 term       ::= unary { ("*" | "/") unary }
 unary      ::= "-" unary | primary
-primary    ::= integer | identifier | "(" expression ")"`,
-supp:"Source note: tree for 5+3*2 has + at the root (=11); the other has * at the root (=16).",
-exam:"MEMORIZE G = (V, Σ, P, S) and the precedence order. Be able to draw both trees. Trap: 10 − 3 − 2 is 5 (left), not 9. Unary minus binds tighter than * so -3*2 = (-3)*2.",
-chk:[["Define an ambiguous grammar.","One that allows more than one parse tree for the same input."],["Evaluate 20 / 5 / 2 and explain.","2: left associative, (20/5)/2."],["Why does the layered grammar remove ambiguity?","Each level handles one precedence class, so there is only one way to group operators."]]},
-{t:"Abstract syntax trees (AST)",imp:"HIGH",
-intro:"After parsing we no longer need punctuation. We need the structure: what is added to what.",
-simple:"The AST is a family tree of an expression: the operator is the parent, operands are children.",
-def:"An <b>AST</b> represents the essential structure of a program without punctuation. Discriminated unions model each expression and statement variant.",
-steps:["Expr cases: Number, Variable, Negate, Add, Subtract, Multiply, Divide.","Statement cases: Let(string*Expr), Print Expr, Expression Expr.","5 + 3 * 2 becomes Add(Number 5, Multiply(Number 3, Number 2))."],
-analogy:"A blueprint without the construction notes. Limit: it also drops parentheses, yet keeps their effect in its shape.",
-ex:"Source: let example = Add(Number 5, Multiply(Number 3, Number 2)). Lab: the AST of (2+3)*4-1 is Subtract(Multiply(Add(2,3),4),1).",
-code:`type Expr =
- | Number of int | Variable of string
- | Negate of Expr
- | Add of Expr * Expr | Subtract of Expr * Expr
- | Multiply of Expr * Expr | Divide of Expr * Expr
+primary    ::= integer | identifier | "(" expression ")"</pre>
+<p dir="ltr" style="text-align:left">Repetition <span class="mono">{ … }</span> in <b>expression</b> and <b>term</b> is implemented by <b>left-associative accumulation</b>.</p>
+<ul>
+<li><b>الـ levels في الـ grammar هي اللي بتفرض الـ precedence:</b> expression (أضعف) ← term ← unary ← primary (أقوى).</li>
+<li><span class="mono">{ }</span> = كرر 0 أو أكتر. <span class="mono">( | )</span> = اختيار.</li></ul>
+<div class="box ana"><span class="lbl">تشبيه</span><p>الـ grammar زي <b>هرم أولويات</b>: الجمع في الأعلى بياخد النتيجة النهائية، والضرب تحته بيجهّز الحدود، والأقواس في القاع بتتحل الأول. اللي أعمق في الشجرة بيتحسب الأول.</p></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li><span class="mono">10 - 3 - 2</span> = <b>5</b> (left) مش 9 (right).</li>
+<li>الـ BNF اللي في Section 6 <b>ambiguous</b> (مفيش precedence)، والـ EBNF في 7.1 <b>unambiguous</b>.</li>
+<li>unary negation أقوى من الضرب: <span class="mono">-2 * 3</span> = <span class="mono">(-2) * 3</span> <span class="x">extra</span> نفس النتيجة -6 في الحالتين، لكن بنية الشجرة مختلفة.</li></ul></div>
+</div></details>
+
+<!-- 8 -->
+<details class="sec"><summary><span class="num">8</span><h3>Abstract Syntax Trees <span class="en" style="font-weight:600;color:var(--muted)">(Section 8)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span><p>An <b>AST</b> represents the <mark>essential structure of a program without punctuation</mark>. <b>Discriminated unions</b> model each expression and statement variant.</p></div>
+<pre class="pc">type Expr =
+    | Number of int | Variable of string
+    | Negate of Expr
+    | Add of Expr * Expr | Subtract of Expr * Expr
+    | Multiply of Expr * Expr | Divide of Expr * Expr
 type Statement =
- | Let of string * Expr
- | Print of Expr
- | Expression of Expr`,
-supp:"",
-exam:"Be able to write the AST for an expression. Trap: no node for parentheses or semicolons; nesting depth encodes precedence.",
-chk:[["Why is there no node for parentheses?","The AST keeps structure only; the tree shape already records grouping."],["Write the AST for -x.","Negate(Variable \"x\")."],["AST for (2+3)*4-1?","Subtract(Multiply(Add(Number 2,Number 3),Number 4),Number 1)."]]},
-{t:"Recursive descent parsing",imp:"HIGH",
-intro:"We must turn tokens into the AST. Recursive descent maps the grammar directly onto code.",
-simple:"One function per grammar rule. Each function eats the tokens it understands and hands back (tree, leftover tokens).",
-def:"<b>Recursive descent</b>: each grammar rule becomes a function; each function returns an AST node and the remaining tokens. Mutually recursive functions (let rec … and …) implement precedence and left associativity.",
-steps:["parseExpr: parse a term, then loop while next token is + or −, building Add/Subtract on the left.","parseTerm: parse a unary, then loop on * or /.","parseUnary: if TMinus, recurse and wrap in Negate; else parsePrimary.","parsePrimary: TInt → Number, TIdentifier → Variable, '(' → parseExpr then require ')'; otherwise error."],
-analogy:"A chain of managers: the CEO (parseExpr) delegates to directors (parseTerm), who delegate to staff (parseUnary, parsePrimary). Limit: control returns upward with leftover tokens.",
-ex:"Trace 5 + 3 * 2: parseExpr → parseTerm → parseUnary → parsePrimary gives Number 5; no * so back; loop sees TPlus, parseTerm parses 3 * 2 into Multiply(3,2); result Add(5, Multiply(3,2)).",
-code:`let rec parseExpr tokens =
-  let left, rest = parseTerm tokens
-  let rec loop left tokens =
-    match tokens with
-    | TPlus :: tail ->
-        let right, rest = parseTerm tail
-        loop (Add(left,right)) rest
-    | TMinus :: tail ->
-        let right, rest = parseTerm tail
-        loop (Subtract(left,right)) rest
-    | _ -> left, tokens
-  loop left rest
-and parseTerm tokens =   // same shape with * and /, calling parseUnary
-  ...
+    | Let of string * Expr
+    | Print of Expr
+    | Expression of Expr
+let example = Add(Number 5, Multiply(Number 3, Number 2))</pre>
+<ul><li>الـ AST مفيهوش <b>أقواس ولا semicolons</b>: الشجرة نفسها بتحمل الـ grouping.</li>
+<li>Expr = 7 variants · Statement = 3 variants.</li>
+<li><span class="mono">example</span> = AST لـ <span class="mono">5 + 3 * 2</span>.</li></ul>
+<div class="box mem"><span class="lbl">Trigger</span><p dir="ltr">Expr: <b>N V N A S M D</b> (Number, Variable, Negate, Add, Subtract, Multiply, Divide) · Statement: <b>L P E</b> (Let, Print, Expression)</p></div>
+</div></details>
+
+<!-- 9 -->
+<details class="sec"><summary><span class="num">9</span><h3>Recursive Descent Parsing <span class="en" style="font-weight:600;color:var(--muted)">(Section 9)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span><p>Each <b>grammar rule becomes a function</b>. Each function <mark>returns an AST node and the remaining tokens</mark>. The mutually recursive functions implement precedence and left associativity.</p></div>
+<pre class="pc">let rec parseExpr tokens =
+    let left, rest = parseTerm tokens
+    let rec loop left tokens =
+        match tokens with
+        | TPlus :: tail -&gt;
+            let right, rest = parseTerm tail
+            loop (Add(left,right)) rest
+        | TMinus :: tail -&gt;
+            let right, rest = parseTerm tail
+            loop (Subtract(left,right)) rest
+        | _ -&gt; left, tokens
+    loop left rest
+and parseTerm tokens =
+    let left, rest = parseUnary tokens
+    let rec loop left tokens =
+        match tokens with
+        | TMultiply :: tail -&gt;
+            let right, rest = parseUnary tail
+            loop (Multiply(left,right)) rest
+        | TDivide :: tail -&gt;
+            let right, rest = parseUnary tail
+            loop (Divide(left,right)) rest
+        | _ -&gt; left, tokens
+    loop left rest
 and parseUnary tokens =
-  match tokens with
-  | TMinus :: tail ->
-      let expr, rest = parseUnary tail
-      Negate expr, rest
-  | _ -> parsePrimary tokens
-and parsePrimary tokens =
-  match tokens with
-  | TInt n :: tail -> Number n, tail
-  | TIdentifier x :: tail -> Variable x, tail
-  | TLParen :: tail ->
-      let expr, rest = parseExpr tail
-      (match rest with
-       | TRParen :: tail -> expr, tail
-       | _ -> failwith "Expected ')'")
-  | _ -> failwith "Expected expression"`,
-supp:"The slide's parseTerm is abridged here as '...'; it mirrors parseExpr with TMultiply/TDivide. I added parentheses around the inner match for clarity (supplementary; the slide omits them).",
-exam:"UNDERSTAND the loop = left associativity. The call chain order gives precedence (lowest precedence at top). Trap: failing cases give 'Expected expression' (bad start) vs \"Expected ')'\" (missing close).",
-chk:[["What does each parse function return?","A pair: an AST node and the remaining tokens."],["Why does the loop in parseExpr give left associativity?","It wraps the accumulated left tree as the left child each time: ((a-b)-c)."],["What error does 'print (1 + 2;' raise?","Expected ')'."]]},
-{t:"Parsing statements and programs",imp:"MEDIUM",
-intro:"Expressions are the building blocks; statements and programs add let/print and the semicolon rule.",
-simple:"A statement is an expression (or let/print) followed by a semicolon. A program is a list of statements ending at TEOF.",
-def:"<b>parseStatement</b> matches TLet :: TIdentifier name :: TEquals, or TPrint, otherwise parses an expression statement; <b>expectSemicolon</b> consumes ';' or fails with \"Expected ';'\". <b>parseProgram</b> loops until [TEOF].",
-steps:["Match pattern for let; parse expression; expect ';' → Let(name,expr).","Match TPrint; parse expression; expect ';' → Print expr.","Else parse an expression; expect ';' → Expression expr.","parseProgram: [TEOF] ends; otherwise parse a statement, accumulate, List.rev at the end."],
-analogy:"Sentences end with a full stop; a document ends at 'end of file'.",
-ex:"'let 5 = 3;' does not match the let pattern, falls to the expression case, and fails with 'Expected expression' because TLet cannot start a primary.",
-code:`let expectSemicolon tokens =
-  match tokens with
-  | TSemicolon :: tail -> tail
-  | _ -> failwith "Expected ';'"
-let parseStatement tokens =
-  match tokens with
-  | TLet :: TIdentifier name :: TEquals :: tail ->
-      let expr, rest = parseExpr tail
-      Let(name,expr), expectSemicolon rest
-  | TPrint :: tail ->
-      let expr, rest = parseExpr tail
-      Print expr, expectSemicolon rest
-  | _ ->
-      let expr, rest = parseExpr tokens
-      Expression expr, expectSemicolon rest
-let parseProgram tokens =
-  let rec loop acc tokens =
     match tokens with
-    | [TEOF] -> List.rev acc
-    | _ ->
-        let stmt, rest = parseStatement tokens
-        loop (stmt :: acc) rest
-  loop [] tokens`,
-supp:"",
-exam:"Trap: missing semicolon is a parse error, not a lexer error. Order of pattern cases matters: specific let/print first, expression last.",
-chk:[["Which function reports a missing semicolon?","expectSemicolon: \"Expected ';'\"."],["What ends parseProgram's loop?","The token list being exactly [TEOF]."],["Why is the accumulator reversed?","Statements are consed to the front, so List.rev restores source order."]]},
-{t:"Evaluation and immutable environments",imp:"HIGH",
-intro:"With an AST we can compute. Variables need somewhere to live: the environment.",
-simple:"The environment is a lookup table of variable name → value. 'Changing' it creates a new table instead of editing the old one.",
-def:"An <b>environment</b> maps names to integers: <code>type Env = Map&lt;string,int&gt;</code>. <code>Map.add</code> returns a <b>new map</b>, preserving the previous environment. Unknown variables and division by zero produce runtime errors.",
-steps:["Number n → n.","Variable → Map.tryFind; Some value → value; None → failwithf \"Undefined variable: %s\".","Negate → minus the evaluated operand.","Add/Subtract/Multiply → evaluate both sides then combine.","Divide → evaluate both; if divisor = 0 then failwith \"Division by zero\"."],
-analogy:"A notebook where you never erase; you copy the page and add a line. Limit: F# shares structure internally so copies are cheap.",
-ex:"With env {x=10}, evaluate Add(Variable x, Number 5) = 15.",
-code:`type Env = Map<string,int>
+    | TMinus :: tail -&gt;
+        let expr, rest = parseUnary tail
+        Negate expr, rest
+    | _ -&gt; parsePrimary tokens
+and parsePrimary tokens =
+    match tokens with
+    | TInt n :: tail -&gt; Number n, tail
+    | TIdentifier x :: tail -&gt; Variable x, tail
+    | TLParen :: tail -&gt;
+        let expr, rest = parseExpr tail
+        match rest with
+        | TRParen :: tail -&gt; expr, tail
+        | _ -&gt; failwith "Expected ')'"
+    | _ -&gt; failwith "Expected expression"</pre>
+<h4>Trace: 5 + 3 * 2</h4>
+<pre class="pc">parseExpr  [5 + 3 * 2 ;]
+  parseTerm → parseUnary → parsePrimary → Number 5, rest [+ 3 * 2 ;]
+  (no * or /) → term = Number 5
+  loop(Number 5): sees + → parseTerm [3 * 2 ;]
+        parseUnary → Number 3 ; sees * → parseUnary → Number 2
+        → Multiply(Number 3, Number 2)
+  → Add(Number 5, Multiply(Number 3, Number 2))   ✓ = 11</pre>
+<h4>Trace: 10 - 3 - 2 (left associativity)</h4>
+<pre class="pc">left = Number 10
+loop: - → Subtract(10, 3)
+loop: - → Subtract(Subtract(10, 3), 2)   → (10 - 3) - 2 = 5</pre>
+<ul>
+<li><b>الـ loop</b> هو اللي بيعمل left-associative accumulation: بياخد <span class="mono">left</span> الحالي ويلفّه جوّه node جديدة.</li>
+<li><b>الـ precedence</b> جاي من ترتيب الاستدعاء: parseExpr يستدعي parseTerm اللي يستدعي parseUnary اللي يستدعي parsePrimary. الضرب بيتجمّع قبل ما الجمع يشوفه.</li>
+<li><b>الأقواس</b>: parsePrimary بتستدعي parseExpr من الأول (recursion) وتتأكد من <span class="mono">)</span>.</li>
+<li>أخطاء: <span class="mono">Expected ')'</span> · <span class="mono">Expected expression</span>.</li></ul>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li>الـ function بترجّع <b>tuple: (AST, remaining tokens)</b> مش AST بس.</li>
+<li>parseUnary <b>بتستدعي نفسها</b> (<span class="mono">- - 4</span>) مش parseExpr.</li>
+<li>الـ mutual recursion: <span class="mono">let rec … and …</span>.</li></ul></div>
+</div></details>
+
+<!-- 10 -->
+<details class="sec"><summary><span class="num">10</span><h3>Parsing Statements &amp; Programs <span class="en" style="font-weight:600;color:var(--muted)">(Section 10)</span></h3></summary><div class="body">
+<pre class="pc">let expectSemicolon tokens =
+    match tokens with
+    | TSemicolon :: tail -&gt; tail
+    | _ -&gt; failwith "Expected ';'"
+let parseStatement tokens =
+    match tokens with
+    | TLet :: TIdentifier name :: TEquals :: tail -&gt;
+        let expr, rest = parseExpr tail
+        Let(name,expr), expectSemicolon rest
+    | TPrint :: tail -&gt;
+        let expr, rest = parseExpr tail
+        Print expr, expectSemicolon rest
+    | _ -&gt;
+        let expr, rest = parseExpr tokens
+        Expression expr, expectSemicolon rest
+let parseProgram tokens =
+    let rec loop acc tokens =
+        match tokens with
+        | [TEOF] -&gt; List.rev acc
+        | _ -&gt;
+            let stmt, rest = parseStatement tokens
+            loop (stmt :: acc) rest
+    loop [] tokens</pre>
+<ul>
+<li><b>parseStatement</b> بيختار بالـ pattern: <span class="mono">let</span> + اسم + <span class="mono">=</span> ← Let · <span class="mono">print</span> ← Print · غير كده ← Expression.</li>
+<li>كل statement بتنتهي بـ <span class="mono">expectSemicolon</span> (error: <span class="mono">Expected ';'</span>).</li>
+<li><b>parseProgram</b>: loop لحد ما الباقي يكون <span class="mono">[TEOF]</span> وبتجمّع الـ statements ثم <span class="mono">List.rev</span>.</li></ul>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li>missing semicolon ← <span class="mono">Expected ';'</span>.</li>
+<li><span class="mono">let x 5;</span> (<span class="x">extra</span>): الـ pattern ملقاش <span class="mono">TEquals</span> فبيقع في الحالة الأخيرة ويحاول parseExpr على <span class="mono">TLet</span> ← <span class="mono">Expected expression</span> (مش رسالة خاصة بـ let).</li></ul></div>
+</div></details>
+
+<!-- 11 -->
+<details class="sec"><summary><span class="num">11</span><h3>Evaluation &amp; Immutable Environments <span class="en" style="font-weight:600;color:var(--muted)">(Section 11)</span></h3></summary><div class="body">
+<div class="box def"><span class="lbl">Notes wording</span><p>An <b>environment</b> maps variable names to integer values. <mark><span class="mono">Map.add</span> returns a new map</mark>, preserving the previous environment. <mark>Unknown variables</mark> and <mark>division by zero</mark> produce runtime errors.</p></div>
+<pre class="pc">type Env = Map&lt;string,int&gt;
 let rec evaluate (env: Env) expr =
-  match expr with
-  | Number n -> n
-  | Variable name ->
-      match Map.tryFind name env with
-      | Some value -> value
-      | None -> failwithf "Undefined variable: %s" name
-  | Negate x -> -(evaluate env x)
-  | Add(a,b) -> evaluate env a + evaluate env b
-  | Subtract(a,b) -> evaluate env a - evaluate env b
-  | Multiply(a,b) -> evaluate env a * evaluate env b
-  | Divide(a,b) ->
-      let x = evaluate env a
-      let y = evaluate env b
-      if y = 0 then failwith "Division by zero"
-      x / y`,
-supp:"Supplementary: F# integer division truncates toward zero. The lecture says overflow behavior is not defined.",
-exam:"Trap: undefined variable and division by zero are RUNTIME errors; parsing succeeds. Map.add does not mutate.",
-chk:[["What type is the environment?","Map<string,int>."],["Does Map.add change the old env?","No; it returns a new map."],["When is 'print 1/0;' detected?","At evaluation time (runtime)."]]},
-{t:"Running programs, lab and limits",imp:"MEDIUM",
-intro:"The final step ties everything together and lists exercises and honest limitations.",
-simple:"run = tokenize, then parse, then execute each statement in turn, carrying the environment forward.",
-def:"<b>execute</b> returns a (possibly new) env: Let adds a binding; Print prints with %d and returns env unchanged; Expression evaluates, ignores the value, returns env. <b>run</b> pipes tokenize |> parseProgram |> List.fold execute Map.empty.",
-steps:["Save all code in dependency order in one .fsx file; run with dotnet fsi.","Lab plan: lexer 25 min, AST + parser 40, evaluator + environment 30, tests + extensions 25.","Exercises: tokenize a declaration; AST of (2+3)*4-1; test 20/5/2; test missing ';', unknown chars, undefined variables; add modulo at multiplication precedence; add Booleans and comparisons (design challenge).","Limits: uses exceptions, no source spans, no defined overflow behavior; production systems need richer diagnostics and resource limits."],
-analogy:"A reducer: fold carries the environment from statement to statement.",
-ex:"Source: run \"let x = 10; let y = 20; print x + y * 2;\" |> ignore prints 50. Review results: 5+3*2 → 11; (5+3)*2 → 16; 10-3-2 → 5; 20/5/2 → 2; -(-4) → 4; 1/0 and an unknown variable → runtime errors.",
-code:`let execute env statement =
-  match statement with
-  | Let(name,expr) -> Map.add name (evaluate env expr) env
-  | Print expr ->
-      printfn "%d" (evaluate env expr)
-      env
-  | Expression expr ->
-      evaluate env expr |> ignore
-      env
+    match expr with
+    | Number n -&gt; n
+    | Variable name -&gt;
+        match Map.tryFind name env with
+        | Some value -&gt; value
+        | None -&gt; failwithf "Undefined variable: %s" name
+    | Negate x -&gt; -(evaluate env x)
+    | Add(a,b) -&gt; evaluate env a + evaluate env b
+    | Subtract(a,b) -&gt; evaluate env a - evaluate env b
+    | Multiply(a,b) -&gt; evaluate env a * evaluate env b
+    | Divide(a,b) -&gt;
+        let x = evaluate env a
+        let y = evaluate env b
+        if y = 0 then failwith "Division by zero"
+        x / y</pre>
+<ul><li>الـ evaluator بيمشي على الـ AST بـ <b>pattern matching</b> وبيحسب recursively.</li>
+<li><span class="mono">Map.tryFind</span> بترجّع <span class="mono">Some value</span> أو <span class="mono">None</span>.</li>
+<li>Divide بيحسب <b>الطرفين</b> وبعدين يفحص <span class="mono">y = 0</span>.</li></ul>
+<div class="box ana"><span class="lbl">تشبيه</span><p>الـ environment زي <b>صورة فوتوغرافية للدفتر</b> في لحظة معينة. لما تضيف متغير جديد (Map.add) مش بتكتب على الصورة القديمة، بتطلع صورة جديدة، والقديمة تفضل زي ما هي.</p></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul>
+<li>Map.add <b>مش بتعدّل</b> الـ map الأصلي، بترجّع جديد.</li>
+<li>Undefined variable و Division by zero أخطاء <b>runtime</b> مش syntax.</li>
+<li>الـ <span class="mono">/</span> على ints = integer division (بتقطع الكسر) <span class="x">extra</span> مثلًا <span class="mono">7 / 2 = 3</span>.</li></ul></div>
+</div></details>
+
+<!-- 12 -->
+<details class="sec" open><summary><span class="num">12</span><h3>Running a Complete Program + Playground <span class="en" style="font-weight:600;color:var(--muted)">(Section 12)</span></h3></summary><div class="body">
+<pre class="pc">let execute env statement =
+    match statement with
+    | Let(name,expr) -&gt; Map.add name (evaluate env expr) env
+    | Print expr -&gt;
+        printfn "%d" (evaluate env expr)
+        env
+    | Expression expr -&gt;
+        evaluate env expr |&gt; ignore
+        env
 let run source =
-  source |> tokenize |> parseProgram
-  |> List.fold execute Map.empty`,
-supp:"Modulo extension (supplementary design): add a TModulo token and '%' in the lexer, a Modulo AST case, a branch in parseTerm, and an evaluate case.",
-exam:"Know fold's role, which statements change env, and the expected outputs. Trap: remove // comments before running.",
-chk:[["Which statement kinds return the env unchanged?","Print and Expression."],["What does List.fold execute Map.empty do?","Runs statements in order, threading the env, starting empty."],["Where would modulo go in the grammar?","At the term level, same precedence as * and /."]]}
-];
-/* [topicIndex(1-based), difficulty, question, options, correctIndex, explanation] */
-const Q=[
-[1,"Easy","What does F# normally compile to?",["Common Intermediate Language (CIL)","Machine code directly","JavaScript","It is purely interpreted"],0,"CIL, which .NET typically JIT-compiles to native code. B skips CIL; C is unrelated; D contradicts the source."],
-[2,"Easy","Which stage converts characters into tokens?",["Parser","Lexer","Evaluator","Semantic analyzer"],1,"The lexer. The parser checks arrangement, the evaluator computes, semantic analysis checks meaning."],
-[3,"Easy","Which are the MiniPL keywords?",["if and while","let and print","var and return","def and print"],1,"MiniPL keywords are let and print. Control flow, functions and var are not part of it."],
-[3,"Easy","What does print (5 + 3) * 2; output?",["11","10","16","Syntax error"],2,"Parentheses override precedence: 8 * 2 = 16. 11 is for 5 + 3 * 2."],
-[6,"Easy","An AST differs from the token list because it...",["Contains more punctuation","Represents structure without punctuation","Is produced by the lexer","Only stores numbers"],1,"The AST keeps essential structure and drops punctuation. The lexer produces tokens, not the AST."],
-[8,"Easy","What type is the MiniPL environment?",["int list","Map<string,int>","string * int","Expr"],1,"Env = Map<string,int>, a name-to-integer map."],
-[4,"Easy","The lexer's time complexity for n characters is:",["O(1)","O(log n)","O(n)","O(n²)"],2,"It scans each character once: O(n) time (and O(n) worst-case space)."],
-[2,"Easy","Which stage validates the arrangement of tokens?",["Lexer","Parser","Environment","Compiler backend"],1,"The parser validates arrangement; the lexer only recognizes elements."],
-[4,"Medium","How many tokens (including TEOF) does tokenize \"let x = 5;\" return?",["5","6","7","4"],1,"TLet, TIdentifier \"x\", TEquals, TInt 5, TSemicolon, TEOF = 6."],
-[5,"Medium","Why is 10 - 3 - 2 equal to 5?",["Subtraction is right associative","Binary operators associate left: (10-3)-2","Multiplication binds first","The grammar is ambiguous"],1,"Left association gives 7 - 2 = 5. Right association would give 10 - 1 = 9."],
-[6,"Medium","Which function handles a leading minus sign?",["parseExpr","parseTerm","parseUnary","parsePrimary"],2,"parseUnary matches TMinus, recurses and wraps Negate. parsePrimary handles numbers, identifiers and parentheses."],
-[5,"Medium","In the EBNF grammar, which operators live in the 'term' rule?",["+ and -","* and /","Only unary -","= and ;"],1,"term ::= unary { (\"*\"|\"/\") unary }. + and − are in expression."],
-[7,"Medium","Why is precedence correct in recursive descent?",["A table of priorities is checked at run time","parseExpr calls parseTerm, which calls parseUnary, so tighter operators are parsed deeper","The lexer reorders tokens","The evaluator reorders the tree"],1,"The call hierarchy mirrors the grammar layers; deeper functions bind tighter. The lexer and evaluator do no reordering."],
-[8,"Medium","What does Map.add do?",["Mutates the map in place","Returns a new map and keeps the old one","Deletes a key","Throws if the key exists"],1,"Immutable: a new map is returned, preserving the previous environment."],
-[7,"Medium","Each parse function returns:",["Only an AST node","Only the remaining tokens","An AST node and the remaining tokens","A boolean"],2,"A pair (node, rest) so the caller can continue parsing."],
-[4,"Medium","Which task is NOT done by the lexer?",["Skipping whitespace","Recognizing keywords","Checking that parentheses are balanced","Rejecting unknown characters"],2,"Balanced parentheses are checked by the parser (Expected ')'). The others are lexical."],
-[5,"Medium","What is the result of 20 / 5 / 2 in MiniPL?",["8","2","10","Error"],1,"Left associativity: (20/5)/2 = 2. Right associativity would give 8."],
-[9,"Medium","When is 1 / 0 reported as an error?",["By the lexer","By the parser","During evaluation","Never"],2,"Parsing succeeds; evaluate raises \"Division by zero\" at run time."],
-[8,"Medium","A missing semicolon is reported by:",["tokenize","expectSemicolon in the parser","evaluate","Map.add"],1,"expectSemicolon fails with \"Expected ';'\" during parsing."],
-[9,"Medium","print unknown; (never declared) fails with:",["A syntax error","A lexical error","A runtime error: Undefined variable","It prints 0"],2,"It tokenizes and parses fine; evaluate fails at Map.tryFind → None."],
-[5,"Medium","A grammar is ambiguous when:",["It has too many rules","Some input has more than one parse tree","It uses EBNF","It has no start symbol"],1,"Ambiguity = more than one parse tree for the same input."],
-[4,"Medium","Which identifier is valid in MiniPL?",["2cool","_tmp1","my-var","let"],1,"Must start with a letter or underscore. 'let' is a keyword and 'my-var' contains a minus."],
-[9,"Medium","Which statement leaves the environment unchanged?",["let a = 1;","print a;","Both let and print","None"],1,"Print (and expression statements) return env unchanged; Let adds a binding."],
-[5,"Hard","Which is true of 5 + * 3?",["Lexical error","Tokens are valid but it is syntactically invalid","Evaluates to 15","Evaluates to 8"],1,"Every character forms a valid token, but the arrangement fails the grammar (Expected expression)."],
-[8,"Hard","What happens when parsing 'let 5 = 3;'?",["Let(5,3)","Falls to the expression case and fails with Expected expression","Lexical error","Prints 3"],1,"The let pattern needs TIdentifier after TLet. Otherwise parseExpr is tried, and TLet cannot start a primary."],
-[4,"Hard","How is the source word 'letter' tokenized?",["TLet then TIdentifier \"ter\"","One TIdentifier \"letter\"","A lexical error","TPrint"],1,"scanWhile consumes the whole word first; only exact matches 'let'/'print' become keywords."],
-[6,"Hard","What is the AST for -3 * 2?",["Negate(Multiply(3,2))","Multiply(Negate(Number 3), Number 2)","Subtract(0, ...)","Multiply(Number -3, Number 2)"],1,"Unary binds tighter than *, and there are no negative literals: Multiply(Negate (Number 3), Number 2)."],
-[4,"Hard","What does tokenize \"1x\" return?",["Lexical error","[TInt 1; TIdentifier \"x\"; TEOF]","[TIdentifier \"1x\"; TEOF]","[TInt 1; TEOF]"],1,"The digit branch stops at 'x'; the next scan starts an identifier. The lexer does not enforce separation."],
-[10,"Hard","To add a modulo operator with the same precedence as *, you must change:",["Only the evaluator","Lexer token, AST case, parseTerm and evaluate","Only parseExpr","Only the lexer"],1,"All stages: token, Modulo case, a parseTerm branch (multiplication level) and an evaluate case."],
-[10,"Hard","Which statement about this interpreter is INCORRECT?",["It uses exceptions for errors","It does not track source spans","It has a separate static type checker","Overflow behavior is not defined"],2,"The lecture says semantic checks happen during evaluation instead of a separate static analyzer."],
-[10,"Hard","Running run \"let x = 10; let y = 20; print x + y * 2;\" |> ignore:",["Prints 50","Prints 60","Prints nothing","Returns the number 50"],0,"x + y*2 = 50 printed by Print; run returns the final env, which ignore discards."]
-];
-const W=[
-["Short","Distinguish a compiler from an interpreter and describe F#'s path.","Definition of each; then F# → CIL → JIT → native.","A compiler translates source into a target representation (machine code, bytecode or intermediate language) before execution. An interpreter evaluates a program or its intermediate representation. Modern systems combine both. F# normally compiles to Common Intermediate Language (CIL), which .NET typically JIT-compiles into native machine code.","compiler, interpreter, CIL, JIT, native code","Both definitions (2); F# chain (2)","Saying F# is only interpreted"],
-["Short","What is the role of the lexer? Give the tokens for let x = 5 + 3 * 2;","Role, then token list.","The lexer converts characters into tokens, ignoring whitespace and rejecting unknown characters. Result: [TLet; TIdentifier \"x\"; TEquals; TInt 5; TPlus; TInt 3; TMultiply; TInt 2; TSemicolon; TEOF].","tokens, whitespace, TEOF","Role (1); correct list incl. TEOF (3)","Omitting TEOF"],
-["Short","Define an AST and show one for 5 + 3 * 2.","Definition + F# value.","An AST represents the essential structure of a program without punctuation, modelled with discriminated unions. For 5 + 3 * 2: Add(Number 5, Multiply(Number 3, Number 2)), which evaluates to 11.","AST, discriminated union, Add, Multiply","Definition (1); tree (2)","Putting Add under Multiply"],
-["Medium","Explain ambiguity, precedence and associativity with 5 + 3 * 2 and 10 - 3 - 2.","Define the three terms; examples; how the grammar fixes them.","An ambiguous grammar allows multiple parse trees for one input; 5 + 3 * 2 could be 5 + (3*2) = 11 or (5+3)*2 = 16. Standard precedence selects 11: parentheses, unary negation, * and /, then + and −. Associativity decides grouping of equal-precedence operators; binary operators are left associative, so 10 − 3 − 2 = (10−3)−2 = 5. The EBNF fixes this by layering expression → term → unary → primary and using repetition with left-associative accumulation.","ambiguous, parse tree, precedence, left associative, EBNF layers","Ambiguity (2); precedence (2); associativity (2); grammar fix (2)","Saying 10−3−2 = 9"],
-["Medium","Explain how recursive descent parses 5 + 3 * 2.","Rule→function, call chain, loop, result tree.","Each grammar rule is a function returning (AST node, remaining tokens). parseExpr calls parseTerm, which calls parseUnary then parsePrimary, producing Number 5. parseTerm sees no * and returns. parseExpr's loop sees TPlus and calls parseTerm for the right operand, which parses 3 * 2 as Multiply(3,2). The loop builds Add(Number 5, Multiply(Number 3, Number 2)). Deeper functions bind tighter, giving precedence; the loop gives left association.","parseExpr, parseTerm, remaining tokens, loop","Call chain (3); loop (2); tree (2)","Forgetting that remaining tokens are returned"],
-["Medium","Describe evaluation and the immutable environment. How are undefined variables and division by zero handled?","Env type, Map.add, evaluate cases, errors.","The environment is Map<string,int>. Map.add returns a new map and preserves the previous environment. evaluate pattern-matches the AST: Number returns itself; Variable uses Map.tryFind (None → \"Undefined variable\"); Negate, Add, Subtract, Multiply combine recursively; Divide evaluates both sides and fails with \"Division by zero\" if the divisor is 0. These are runtime errors.","Map<string,int>, immutable, tryFind, runtime error","Env (2); evaluate (3); errors (2)","Claiming Map.add mutates"],
-["Long","Trace run \"let x = 10; let y = 20; print x + y * 2;\" through the whole pipeline.","Tokens → AST → fold → output.","tokenize yields TLet, TIdentifier x, TEquals, TInt 10, TSemicolon, TLet, y, =, 20, ;, TPrint, x, TPlus, y, TMultiply, 2, TSemicolon, TEOF. parseProgram produces [Let(\"x\",Number 10); Let(\"y\",Number 20); Print(Add(Variable x, Multiply(Variable y, Number 2)))]. List.fold execute Map.empty adds x=10, then y=20, then evaluates the print: 10 + 20*2 = 50 and prints 50; the final env is returned and ignored.","tokenize, parseProgram, List.fold, 50","Tokens (3); AST (3); fold (2); output (2)","Wrong precedence (60)"],
-["Long","Design challenge: extend MiniPL with modulo and with Boolean literals/comparisons. What changes in each stage?","Per stage; precedence decisions.","Modulo: new token and lexer rule for %, a Modulo AST case, a parseTerm branch (same precedence as * and /), and an evaluate case (check zero divisor). Booleans/comparisons: new tokens (true, false, <, > …), a Bool value type so the Env/evaluate must hold more than int, AST cases for Bool and comparison, a new grammar level below + and − precedence (comparison), parser function for it, and evaluator support. Static typing would be a further extension.","token, AST case, parser, evaluator, precedence level","Modulo (4); Booleans (4); precedence reasoning (2)","Changing only the evaluator"]
-];
-const COMP=[
-["Compiler","Interpreter","Compiler translates to a target; interpreter evaluates directly","Calling F# 'interpreted'"],
-["Lexer","Parser","Characters→tokens vs tokens→AST","'5 + * 3' is not a lexical error"],
-["Syntax error","Runtime error","Wrong arrangement vs wrong evaluation","Undefined variable and 1/0 are runtime"],
-["Token list","AST","Flat sequence vs tree without punctuation","AST has no ; or ( )"],
-["Precedence","Associativity","Which operator first vs grouping of equals","10−3−2 = 5"],
-["Ambiguous grammar","Layered EBNF","Many trees vs exactly one","Naive grammar is ambiguous"],
-["Map.add","Mutation","New map returned; old kept","Env never changes in place"],
-["Let","Print / Expression","Let adds binding; others return env unchanged","Only Let extends env"]];
-const MN=[["LPAE","Pipeline: Lexer → Parser → AST → Evaluator (semantic checks sit before evaluation)"],["E-T-U-P","Grammar layers low→high precedence: Expression, Term, Unary, Primary"],["F-C-J-N","F# → CIL → JIT → Native"],["'Left leans'","Binary operators associate left (10−3−2 = 5)"]];
-const REV=["Compiler = translate to target; interpreter = evaluate. F# → CIL → .NET JIT → native.","Pipeline: Source → Lexer → Tokens → Parser → AST → semantic checks → Evaluator → Result.","Keywords: let, print. Identifier: letter/_ then letters/digits/_. Integers: ASCII digits. Unknown char = lexical error.","Lexer: O(n) time and worst-case space. Out-of-range ints fail on conversion.","G = (V, Σ, P, S). Ambiguous = more than one parse tree.","Precedence: ( ) > unary − > * / > + −. Binary operators are left associative.","Grammar: expression → term → unary → primary. Loops give left-assoc.","Expr: Number, Variable, Negate, Add, Subtract, Multiply, Divide. Statement: Let, Print, Expression.","Parse functions return (node, remaining tokens). parseProgram ends at [TEOF].","Env = Map<string,int>; Map.add returns new map. Errors: Undefined variable, Division by zero (runtime); Expected ';' / ')' / expression (parse).","execute: Let adds; Print prints with %d; Expression ignores value. run = tokenize |> parseProgram |> List.fold execute Map.empty.","Expected: 5+3*2=11; (5+3)*2=16; 10-3-2=5; 20/5/2=2; -(-4)=4; 1/0 and unknown → runtime error. Remove // comments first."];
-const NIGHT={"Must remember":["F# → CIL → JIT → native","Keywords let/print","O(n) lexer","Precedence order","Env = Map<string,int>"],"Do not confuse":["Lexer vs parser","Syntax vs runtime errors","Token list vs AST","Precedence vs associativity"],"Exceptions & traps":["1x lexes as TInt 1 + identifier x","let 5 = 3; → Expected expression","Comments are not MiniPL","Only Let changes env"],"Rules":["10−3−2 = 5","20/5/2 = 2","-3*2 = (-3)*2","Division checked after evaluating both operands"]};
-const SCHED=[["Day 0","Read all topics; do understanding checks"],["Day 1","Recall the pipeline, grammar and precedence without notes; MCQ practice"],["Day 3","Re-trace parsing of 5 + 3 * 2 by hand; written Q 4–5"],["Day 7","Exam simulation (20 questions); review weak topics"],["Day 14","Full simulation plus revision sheet; written Q 7–8"]];
-/* ================= STATE ================= */
-const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-let S={done:{},ans:{},wrong:{},exams:[],bm:{},wr:{},theme:"light"};
-try{Object.assign(S,JSON.parse(localStorage.getItem("pl3l5")||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem("pl3l5",JSON.stringify(S))}catch(e){}};
-document.documentElement.dataset.theme=S.theme;
-$("#th").onclick=()=>{S.theme=S.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=S.theme;save()};
-const SECS=[["dash","Dashboard"],["explain","Full explanation"],["summary","Smart summary"],["memory","Memory and comparisons"],["practice","MCQ practice"],["exam","Exam simulation"],["written","Written questions"],["revision","Revision sheet"],["progress","Study progress"]];
-let cur="dash",P={pool:[],i:0,topic:"all",diff:"all"},E=null,tmr=null,filter="";
-const wrongTopics=()=>{const c={};Object.keys(S.wrong).forEach(i=>{const t=Q[i][0];c[t]=(c[t]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])};
-function go(s){cur=s;if(tmr&&s!=="exam"){}render();$("#app").focus();window.scrollTo(0,0)}
+    source |&gt; tokenize |&gt; parseProgram
+    |&gt; List.fold execute Map.empty
+run "let x = 10; let y = 20; print x + y * 2;" |&gt; ignore
+// 50</pre>
+<ul>
+<li><b>Let</b> ← يرجّع env جديد فيه المتغير. <b>Print</b> ← يطبع (<span class="mono">%d</span>) ويرجّع نفس الـ env. <b>Expression</b> ← يحسب ويتجاهل النتيجة (<span class="mono">ignore</span>) ويرجّع نفس الـ env.</li>
+<li><span class="mono">List.fold execute Map.empty</span>: بيبدأ بـ env فاضي وبيمرّره من statement للتانية.</li>
+<li>الـ pipeline: <span class="mono">tokenize |&gt; parseProgram |&gt; List.fold execute Map.empty</span>.</li>
+<li>الملف: احفظ كل الـ code blocks بترتيب الـ dependency في <b>ملف .fsx واحد</b> وشغّله بـ <span class="mono">dotnet fsi</span>. الأمثلة والـ outputs توضيحية مش definitions مطلوبة.</li></ul>
+<div class="box key"><span class="lbl">مهم <span class="x">extra</span></span><p>لأن <span class="mono">run</span> بيعمل tokenize و parse للبرنامج <b>كله</b> قبل أي execute: أي <b>syntax error</b> بيمنع أي output خالص. أما الـ <b>runtime error</b> فبيظهر بعد ما الـ statements اللي قبله تتنفّذ وتطبع.</p></div>
+
+<div class="tool" id="plTool"><h4>MiniPL Playground · lexer + parser + evaluator</h4>
+<p dir="ltr" style="text-align:left;margin:4px 0">Type MiniPL code (no comments). The page runs the same algorithm as the lecture code and shows the tokens, the AST and the output.</p>
+<textarea id="plSrc" rows="5" spellcheck="false" dir="ltr">let x = 10;
+let y = 20;
+let z = x + y * 2;
+print z;
+print (x + y) * 2;
+print -x;</textarea>
+<div class="presets" id="plPre"></div>
+<label>Tokens</label><div class="tok" id="plTok"></div>
+<label>AST</label><pre class="pc" id="plAst"></pre>
+<label>Output</label><pre class="pc" id="plOut"></pre>
+<div class="covs"><span id="plEnv">env = {}</span></div>
+<div id="plErr" class="box" style="display:none" dir="ltr"></div></div>
+
+<div class="tool" id="prTool"><h4>Precedence Trainer · إيه ناتج البرنامج؟</h4>
+<p class="scn" id="prQ"></p><div class="quad" id="prOpts"></div><div id="prFb" class="box" style="margin-top:10px;display:none" dir="rtl"></div>
+<div class="fcn" style="margin-top:8px;justify-content:space-between"><span id="prScore" class="sm-btn" style="border:0;background:none"></span><button class="fb" id="prNext" type="button">Next expression</button></div></div>
+</div></details>
+
+<!-- 13 -->
+<details class="sec"><summary><span class="num">13</span><h3>Practical Lab &amp; Exercises <span class="en" style="font-weight:600;color:var(--muted)">(Section 13)</span></h3></summary><div class="body">
+<div class="tw"><table dir="ltr"><thead><tr><th>Lab part</th><th>Time</th></tr></thead><tbody>
+<tr><td>Lexer</td><td>25 min</td></tr><tr><td>AST and parser</td><td>40 min</td></tr><tr><td>Evaluator and environment</td><td>30 min</td></tr><tr><td>Tests and extensions</td><td>25 min</td></tr></tbody></table></div>
+<p>الإجمالي 120 دقيقة (= 25 + 40 + 30 + 25).</p>
+<h4>Exercise 1: tokenize a declaration</h4>
+<p><span class="x">extra</span> <span class="mono">let count = 42;</span> ←</p>
+<pre class="pc">[TLet; TIdentifier "count"; TEquals; TInt 42; TSemicolon; TEOF]</pre>
+<h4>Exercise 2: AST of (2 + 3) * 4 - 1</h4>
+<pre class="pc">Subtract(Multiply(Add(Number 2, Number 3), Number 4), Number 1)
+
+        -
+       / \
+      *   1
+     / \
+    +   4
+   / \
+  2   3          = (5 * 4) - 1 = 19</pre>
+<h4>Exercise 3: left associativity of 20 / 5 / 2</h4>
+<pre class="pc">Divide(Divide(Number 20, Number 5), Number 2)  → (20 / 5) / 2 = 4 / 2 = 2
+(لو كانت right: 20 / (5 / 2) = 20 / 2 = 10)</pre>
+<h4>Exercise 4: error tests</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th>Input</th><th>Stage</th><th>Error</th></tr></thead><tbody>
+<tr><td class="mono">print 1</td><td>Parser</td><td>Expected ';'</td></tr>
+<tr><td class="mono">print 5 $ 3;</td><td>Lexer</td><td>Unexpected '$' at 8</td></tr>
+<tr><td class="mono">print unknown;</td><td>Evaluator</td><td>Undefined variable: unknown</td></tr></tbody></table></div>
+<h4>Exercise 5: modulo at multiplication precedence <span class="x">extra</span></h4>
+<pre class="pc">// 1) Token:     | TModulo
+// 2) Lexer:     | '%' -&gt; scan (i+1) (TModulo :: acc)
+// 3) AST:       | Modulo of Expr * Expr
+// 4) parseTerm: add the case beside TMultiply / TDivide
+        | TModulo :: tail -&gt;
+            let right, rest = parseUnary tail
+            loop (Modulo(left,right)) rest
+// 5) evaluate:
+    | Modulo(a,b) -&gt;
+        let x = evaluate env a
+        let y = evaluate env b
+        if y = 0 then failwith "Division by zero"
+        x % y
+// grammar: term ::= unary { ("*" | "/" | "%") unary }</pre>
+<h4>Exercise 6: Booleans and comparisons (design challenge) <span class="x">extra</span></h4>
+<ul dir="ltr" style="text-align:left">
+<li>New tokens: <span class="mono">TTrue, TFalse, TEq (==), TLess, TGreater</span> …</li>
+<li>New AST: <span class="mono">Bool of bool</span>, <span class="mono">Compare of Expr * op * Expr</span></li>
+<li>Grammar: a new level <b>below</b> addition: <span class="mono">comparison ::= expression [ ("==" | "&lt;" | "&gt;") expression ]</span></li>
+<li>Evaluation returns <b>two kinds of values</b>, so <span class="mono">evaluate</span> and <span class="mono">Env</span> need a <span class="mono">Value = IntVal of int | BoolVal of bool</span> type, and type errors (e.g. <span class="mono">true + 1</span>) must be reported.</li></ul>
+</div></details>
+
+<!-- 14 -->
+<details class="sec"><summary><span class="num">14</span><h3>Review &amp; Expected Results <span class="en" style="font-weight:600;color:var(--muted)">(Section 14)</span></h3></summary><div class="body">
+<div class="tw"><table dir="ltr"><thead><tr><th>Program</th><th>Result</th><th>Why</th></tr></thead><tbody>
+<tr><td class="mono">print 5 + 3 * 2;</td><td>11</td><td>* before +</td></tr>
+<tr><td class="mono">print (5 + 3) * 2;</td><td>16</td><td>parentheses first</td></tr>
+<tr><td class="mono">print 10 - 3 - 2;</td><td>5</td><td>left associative</td></tr>
+<tr><td class="mono">print 20 / 5 / 2;</td><td>2</td><td>left associative</td></tr>
+<tr><td class="mono">print -(-4);</td><td>4</td><td>Negate(Negate 4)</td></tr>
+<tr><td class="mono">print 1 / 0;</td><td>runtime error</td><td>Division by zero</td></tr>
+<tr><td class="mono">print unknown;</td><td>runtime error</td><td>Undefined variable: unknown</td></tr></tbody></table></div>
+<div class="box key"><span class="lbl">Limitations (Notes wording)</span><p dir="ltr" style="text-align:left">The comments annotate expected results; <b>remove them before passing source to MiniPL</b>. This teaching implementation <b>uses exceptions</b>, <b>does not track source spans</b>, and <b>does not define checked arithmetic overflow behavior</b>. Production implementations require <b>richer diagnostics and resource limits</b>.</p></div>
+<div class="box trap"><span class="lbl">فخاخ</span><ul><li>الـ <span class="mono">// …</span> في الأمثلة مش MiniPL. لو اتحطت في الـ source هتدّي lexical error.</li><li>الأخطاء بتتعمل بـ <b>exceptions (failwith)</b>، ومفيش source spans (يعني مفيش line/column في رسالة الـ parser).</li></ul></div>
+</div></details>
+
+<!-- 15 -->
+<details class="sec"><summary><span class="num">15</span><h3>How Everything Connects</h3></summary><div class="body">
+<ul>
+<li><b>Lexer</b> ينتج <b>Token list</b> ← <b>Parser</b> (recursive descent) يحوّلها لـ <b>AST</b> (Expr/Statement) ← <b>Evaluator</b> يمشي على الـ AST مع <b>Env</b> ← النتيجة.</li>
+<li>الـ <b>EBNF</b> (expression/term/unary/primary) = الـ blueprint: كل rule بتتحول لـ function.</li>
+<li>الـ <b>precedence</b> بيتفرض بمستويات الـ grammar، والـ <b>left associativity</b> بالـ loop في parseExpr/parseTerm.</li>
+<li>الأخطاء: <b>lexical</b> (حرف غريب) · <b>syntax</b> (Expected ';' / expression / ')') · <b>runtime</b> (Undefined variable / Division by zero).</li>
+<li><b>execute</b> + <b>List.fold</b> بيمرّروا الـ immutable env statement ورا statement.</li></ul>
+</div></details>
+
+<!-- 16 -->
+<details class="sec"><summary><span class="num">16</span><h3>High-Yield Details Exams Love</h3></summary><div class="body">
+<ol>
+<li>Compiler: source → target code (machine code / bytecode / IL). Interpreter: evaluates program or its IR. F# → <b>CIL</b> → <b>.NET JIT</b> → native.</li>
+<li>Pipeline: Source → Lexer → Tokens → Parser → AST → Semantic checks → Evaluator → Result.</li>
+<li>MiniPL: 32-bit ints, unary negation, parentheses, global variables, expression + print statements, <b>semicolons terminate</b>. Future: functions, loops, strings, static typing.</li>
+<li>Keywords: <b>let, print</b>. Identifier: letter or <b>_</b> first, digits after. Whitespace ignored. Unknown char → lexical error.</li>
+<li>Lexer: <b>O(n)</b> time, <b>O(n)</b> worst-case space. Out-of-range ints → conversion error.</li>
+<li>CFG <b>G = (V, Σ, P, S)</b>. BNF describes production rules. <span class="mono">5 + * 3</span> = valid tokens, invalid syntax.</li>
+<li>Ambiguous = more than one parse tree. <b>5 + 3 * 2 = 11</b>. Precedence: parentheses → unary → * / → + −. Left associative: <b>10 − 3 − 2 = 5</b>.</li>
+<li>EBNF: program, statement, expression, term, unary, primary.</li>
+<li>AST: Expr (7) · Statement (3). Each rule = a function returning <b>(AST, remaining tokens)</b>.</li>
+<li>Env: <b>Map&lt;string,int&gt;</b>, <b>Map.add returns a new map</b>. Runtime errors: undefined variable, division by zero.</li>
+<li>Expected results: 11, 16, 5, 2, 4, error, error. Lab: 25 + 40 + 30 + 25.</li></ol>
+</div></details>
+</section>
+<section class="panel" id="p-summary" hidden dir="rtl">
+<h2 class="ph">Phase 2 · Smart Summary</h2>
+<p class="lede">High-yield فقط. الكلمات المهمة bold، وكل جزء ليه <b>Memory trigger</b>.</p>
+
+<details class="sec" open><summary><span class="num">1</span><h3>Compiler vs Interpreter + Pipeline</h3></summary><div class="body">
+<ul>
+<li><b>Compiler</b>: source → <b>target code</b> (machine code / bytecode / IL) → execution</li>
+<li><b>Interpreter</b>: يقيّم program أو الـ IR مباشرة → result</li>
+<li>F# → <b>CIL</b> → <b>.NET JIT</b> → native</li>
+<li>Pipeline: <b>Source → Lexer → Tokens → Parser → AST → Semantic checks → Evaluator → Result</b></li>
+<li>Lexer = العناصر · Parser = الترتيب · Semantic = المعنى/scope/types (عندنا بعضها وقت الـ evaluation)</li></ul>
+<div class="box mem"><span class="lbl">Trigger</span>مترجم الكتاب (compiler) vs مترجم فوري (interpreter).</div>
+</div></details>
+
+<details class="sec"><summary><span class="num">2</span><h3>MiniPL Spec</h3></summary><div class="body">
+<ul>
+<li><b>32-bit int</b> arithmetic · unary negation · parentheses · global variables · variable refs · <b>expression + print</b> statements · <b>; terminates</b></li>
+<li>Future: functions, loops, strings, static typing</li>
+<li>مثال: <span class="mono">z = x + y * 2</span> → 50 · <span class="mono">(x + y) * 2</span> → 60 · <span class="mono">-x</span> → -10</li></ul>
+</div></details>
+
+<details class="sec"><summary><span class="num">3</span><h3>Lexer</h3></summary><div class="body">
+<ul>
+<li>characters → <b>tokens</b></li>
+<li>Keywords: <b>let, print</b> · Identifier: <b>letter/_</b> ثم letters/digits/_ · Integer: ASCII digits</li>
+<li>Whitespace مُتجاهَل · حرف غريب = <b>lexical error</b> (<span class="mono">Unexpected 'c' at i</span>)</li>
+<li>Token cases: TInt, TIdentifier, TLet, TPrint, TPlus, TMinus, TMultiply, TDivide, TEquals, TLParen, TRParen, TSemicolon, <b>TEOF</b></li>
+<li><b>O(n)</b> time · <b>O(n)</b> worst-case space · int خارج المدى = conversion error</li></ul>
+</div></details>
+
+<details class="sec"><summary><span class="num">4</span><h3>Grammar</h3></summary><div class="body">
+<ul>
+<li><b>Syntax</b> = valid token arrangements · <span class="mono">5 + * 3</span> invalid</li>
+<li><b>CFG G = (V, Σ, P, S)</b>: nonterminals, terminals, productions, start symbol · <b>BNF</b></li>
+<li><b>Ambiguous</b> = أكتر من parse tree لنفس الـ input</li>
+<li>Precedence: <b>( ) → unary − → * / → + −</b> · <b>left associative</b> (10−3−2 = 5)</li>
+<li>EBNF: <b>program, statement, expression, term, unary, primary</b></li></ul>
+<div class="box mem"><span class="lbl">Trigger</span>هرم: expression (+ −) ← term (* /) ← unary (−) ← primary (int / id / ( )). اللي أعمق بيتحسب الأول.</div>
+</div></details>
+
+<details class="sec"><summary><span class="num">5</span><h3>AST &amp; Parser</h3></summary><div class="body">
+<ul>
+<li><b>AST</b> = الهيكل من غير punctuation · discriminated unions</li>
+<li><b>Expr</b>: Number, Variable, Negate, Add, Subtract, Multiply, Divide · <b>Statement</b>: Let, Print, Expression</li>
+<li><b>Recursive descent</b>: كل rule = function ترجّع <b>(AST node, remaining tokens)</b></li>
+<li>parseExpr → parseTerm → parseUnary → parsePrimary (mutual recursion) · loop = left-associative accumulation</li>
+<li>Errors: <span class="mono">Expected ')'</span> · <span class="mono">Expected expression</span> · <span class="mono">Expected ';'</span></li>
+<li>parseStatement: let / print / expression · parseProgram: until <span class="mono">[TEOF]</span></li></ul>
+</div></details>
+
+<details class="sec"><summary><span class="num">6</span><h3>Evaluation &amp; Running</h3></summary><div class="body">
+<ul>
+<li><b>Env = Map&lt;string,int&gt;</b> · <b>Map.add</b> returns a <b>new map</b></li>
+<li>Runtime errors: <b>Undefined variable</b> · <b>Division by zero</b></li>
+<li><b>execute</b>: Let → new env · Print → printfn "%d" · Expression → ignore</li>
+<li><b>run</b> = tokenize |&gt; parseProgram |&gt; List.fold execute Map.empty</li>
+<li>.fsx + <span class="mono">dotnet fsi</span></li>
+<li>Results: 11 · 16 · 5 · 2 · 4 · error · error</li>
+<li>Limitations: exceptions, no source spans, no checked-overflow definition</li></ul>
+</div></details>
+</section>
+
+<section class="panel" id="p-memory" hidden dir="rtl">
+<h2 class="ph">Phase 3 · Memory Optimization</h2>
+<p class="lede">Chunking، mnemonics، جداول مقارنة، فخاخ، وخطة Spaced Repetition. اقفل الصفحة وجرّب تكتب كل chunk من دماغك قبل ما تراجع.</p>
+
+<details class="sec" open><summary><span class="num">1</span><h3>Chunking · 6 chunks</h3></summary><div class="body">
+<div class="tw"><table dir="ltr"><thead><tr><th>Chunk</th><th>What</th><th>Content</th></tr></thead><tbody>
+<tr><td>A · Big picture</td><td>7 stages</td><td>Source → Lexer → Tokens → Parser → AST → Semantic → Evaluator → Result</td></tr>
+<tr><td>B · Tokens</td><td>13</td><td>TInt, TIdentifier + 10 fixed + TEOF</td></tr>
+<tr><td>C · Grammar</td><td>6 rules</td><td>program · statement · expression · term · unary · primary</td></tr>
+<tr><td>D · AST</td><td>7 + 3</td><td>Expr (7) · Statement (3)</td></tr>
+<tr><td>E · Parser fns</td><td>4 + 3</td><td>parseExpr/Term/Unary/Primary · parseStatement/Program/expectSemicolon</td></tr>
+<tr><td>F · Evaluator</td><td>3 + 2</td><td>evaluate/execute/run · 2 runtime errors</td></tr>
+</tbody></table></div>
+<div class="box mem"><span class="lbl">Master code</span><p dir="ltr" class="mono" style="display:block;background:none;padding:0;font-size:1.1rem">7 – 13 – 6 – 7+3 – 4+3 – 3+2</p></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">2</span><h3>Mnemonics</h3></summary><div class="body">
+<div class="grid">
+<div class="tile"><h4>Pipeline</h4><p dir="ltr"><b>L</b>ate <b>P</b>eople <b>S</b>ee <b>E</b>nd → Lexer · Parser · Semantic · Evaluator</p></div>
+<div class="tile"><h4>Precedence (high → low)</h4><p dir="ltr"><b>P</b>lease <b>U</b>se <b>M</b>y <b>A</b>bacus → Parentheses · Unary · Multiply/divide · Add/subtract</p></div>
+<div class="tile"><h4>Grammar levels</h4><p dir="ltr"><b>P</b>rogram → <b>S</b>tatement → <b>E</b>xpression → <b>T</b>erm → <b>U</b>nary → <b>P</b>rimary</p><p>"<b>P</b>lease <b>S</b>tart <b>E</b>ating <b>T</b>asty <b>U</b>nderrated <b>P</b>izza"</p></div>
+<div class="tile"><h4>CFG</h4><p dir="ltr"><b>G = (V, Σ, P, S)</b><br>V = nonterminals · Σ = terminals · P = productions · S = start</p></div>
+<div class="tile"><h4>Parser return</h4><p dir="ltr">"<b>Tree + Tail</b>": (AST node, remaining tokens)</p></div>
+<div class="tile"><h4>Left associativity</h4><p dir="ltr"><b>loop (Op(left, right)) rest</b> → left يتلفّ جوّه node جديدة كل مرة</p></div>
+<div class="tile"><h4>Errors</h4><p dir="ltr"><b>Lex</b>: Unexpected char · <b>Parse</b>: Expected ';' / ')' / expression · <b>Run</b>: Undefined variable / Division by zero</p></div>
+<div class="tile"><h4>Env</h4><p dir="ltr">Map.add = <b>new map</b>, old one preserved</p></div>
+</div></div></details>
+
+<details class="sec"><summary><span class="num">3</span><h3>Comparison Tables</h3></summary><div class="body">
+<h4>Compiler vs Interpreter</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>Compiler</th><th>Interpreter</th></tr></thead><tbody>
+<tr><td>Produces</td><td>Target code</td><td>Result directly</td></tr><tr><td>Examples</td><td>F# → CIL → JIT → native</td><td>MiniPL evaluator</td></tr></tbody></table></div>
+<h4>Lexer vs Parser vs Semantic vs Evaluator</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>Lexer</th><th>Parser</th><th>Semantic</th><th>Evaluator</th></tr></thead><tbody>
+<tr><td>Input</td><td>Characters</td><td>Tokens</td><td>AST</td><td>AST + env</td></tr><tr><td>Job</td><td>Recognize elements</td><td>Validate arrangement</td><td>Meaning, scope, types</td><td>Compute</td></tr><tr><td>Example error</td><td>Unexpected '@'</td><td>Expected ';'</td><td>Undefined variable*</td><td>Division by zero</td></tr></tbody></table></div>
+<p dir="ltr" style="text-align:left">* in MiniPL the undefined-variable check happens during evaluation.</p>
+<h4>Three kinds of errors</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th>Kind</th><th>Detected by</th><th>Example</th></tr></thead><tbody>
+<tr><td>Lexical</td><td>tokenize</td><td>print 5 $ 3;</td></tr><tr><td>Syntax</td><td>parser</td><td>print 5 + * 3;</td></tr><tr><td>Runtime</td><td>evaluate</td><td>print 1 / 0;</td></tr></tbody></table></div>
+<h4>BNF (S6) vs EBNF (7.1)</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th></th><th>BNF in Section 6</th><th>EBNF in 7.1</th></tr></thead><tbody>
+<tr><td>Ambiguous?</td><td>Yes</td><td>No</td></tr><tr><td>Precedence</td><td>None</td><td>expression / term / unary / primary levels</td></tr><tr><td>Repetition</td><td>Recursion</td><td>{ … } left-associative accumulation</td></tr></tbody></table></div>
+<h4>Statement kinds</h4>
+<div class="tw"><table dir="ltr"><thead><tr><th>Statement</th><th>Form</th><th>execute</th></tr></thead><tbody>
+<tr><td>Let</td><td>let x = e;</td><td>Map.add (new env)</td></tr><tr><td>Print</td><td>print e;</td><td>printfn "%d", same env</td></tr><tr><td>Expression</td><td>e;</td><td>evaluate |&gt; ignore, same env</td></tr></tbody></table></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">4</span><h3>Common Mistakes &amp; Traps</h3></summary><div class="body">
+<div class="box trap"><span class="lbl">اتحذّر</span><ol>
+<li>تقول الـ lexer بيتحقق من الـ grammar. ده شغل الـ parser.</li>
+<li>تفتكر <span class="mono">5 + * 3</span> فيه lexical error. هو syntax error.</li>
+<li>تحسب <span class="mono">5 + 3 * 2</span> = 16. الصح 11.</li>
+<li>تحسب <span class="mono">10 - 3 - 2</span> = 9 (right). الصح 5.</li>
+<li>تحسب <span class="mono">20 / 5 / 2</span> = 10. الصح 2.</li>
+<li>تعكس V و Σ في الـ CFG.</li>
+<li>تنسى TEOF في الـ token list.</li>
+<li>تفتكر Map.add بيعدّل الـ map القديم.</li>
+<li>تقول F# interpreted. هو CIL ثم JIT.</li>
+<li>تحط الـ <span class="mono">//</span> comments في source الـ MiniPL.</li>
+<li>تنسى إن الـ parser function بترجّع (AST, remaining tokens).</li>
+<li>تفتكر undefined variable بتتكشف في parser. بتتكشف وقت evaluate.</li></ol></div>
+</div></details>
+
+<details class="sec"><summary><span class="num">5</span><h3>Spaced Repetition · جدول المراجعة</h3></summary><div class="body">
+<div class="tw"><table dir="ltr"><thead><tr><th>When</th><th>What to do</th><th>Time</th></tr></thead><tbody>
+<tr><td>Day 0</td><td>اقرا Explanation مرة، وجرّب Playground، واكتب الـ pipeline والـ EBNF من الذاكرة.</td><td>45 min</td></tr>
+<tr><td>Day 1</td><td>Precedence Trainer + Flashcards + أول 20 MCQ.</td><td>30 min</td></tr>
+<tr><td>Day 3</td><td>ارسم AST لتلات expressions بإيدك وتأكد من الـ Playground، واكتب parseTerm من الذاكرة.</td><td>30 min</td></tr>
+<tr><td>Day 7</td><td>كل الـ MCQs (Hard + Tricky أولًا) + الـ Long questions.</td><td>40 min</td></tr>
+<tr><td>Day 14</td><td>Revision Sheet + اللي غلطت فيه بس.</td><td>20 min</td></tr>
+<tr><td>Night before</td><td>Night-before cheat sheet مرة، وبعدين نوم.</td><td>15 min</td></tr>
+</tbody></table></div>
+<div class="box key"><span class="lbl">Active Recall</span><p>اسأل نفسك: "إيه الفرق بين lexer و parser؟ إزاي الـ grammar بيفرض precedence؟ ليه Map.add مش بيعدّل؟" وبعدين تأكد.</p></div>
+</div></details>
+
+<details class="sec" open><summary><span class="num">6</span><h3>Flashcards</h3></summary><div class="body">
+<p>اضغط على الكارت عشان يتقلب. استخدم "Mark Hard" للكروت اللي غلطت فيها عشان تراجعها تاني.</p>
+<div class="fcn" style="justify-content:space-between;margin-bottom:4px"><span id="fcCount" class="sm-btn" style="border:0;background:none"></span><span><button class="sm-btn" id="fcFilter" type="button" aria-pressed="false">Show only Hard</button></span></div>
+<div class="fcw"><div class="fc" id="fc" tabindex="0" role="button" aria-label="Flashcard, press to flip">
+<div class="face front" dir="auto"><small>Question</small><div id="fcQ"></div></div>
+<div class="face back" dir="auto"><small>Answer</small><div id="fcA"></div></div></div></div>
+<div class="fcn"><button class="fb" id="fcPrev" type="button">Prev</button><button class="fb" id="fcHard" type="button" aria-pressed="false">Mark Hard</button><button class="fb" id="fcShuf" type="button">Shuffle</button><button class="fb" id="fcNext" type="button">Next</button></div>
+</div></details>
+</section>
+<section class="panel" id="p-mcq" hidden>
+<h2 class="ph">Phase 4 · MCQs <span class="x" style="font-size:.7rem">40 questions</span></h2>
+<p class="lede" dir="rtl">اضغط على اختيار عشان تشوف الإجابة والتفسير. الاختيارات بتتخلط كل مرة. <span class="x">extra</span> معناها السؤال بيعتمد على معلومة من برّه الملف.</p>
+<div class="score" id="score"><div class="row"><span id="sAns">Answered 0 / 40</span><span id="sOk">Correct 0</span><span id="sAcc">Accuracy –</span></div><div class="pbar"><i id="sBar"></i></div></div>
+<div class="ctrls" role="group" aria-label="Filters">
+<button class="fb" data-lv="all" aria-pressed="true">All</button><button class="fb" data-lv="easy" aria-pressed="false">Easy</button><button class="fb" data-lv="medium" aria-pressed="false">Medium</button><button class="fb" data-lv="hard" aria-pressed="false">Hard</button><button class="fb" data-lv="tricky" aria-pressed="false">Tricky</button>
+<span style="flex:1"></span><button class="fb" id="mShuf" type="button">Shuffle</button><button class="fb" id="mReveal" type="button" aria-pressed="false">Show all answers</button><button class="fb" id="mReset" type="button">Reset</button></div>
+<div id="mList"></div>
+<div class="box key" id="mDone" hidden dir="rtl"><span class="lbl">Result</span><p id="mDoneTxt"></p></div>
+</section>
+
+<section class="panel" id="p-written" hidden>
+<h2 class="ph">Phase 4 · Written Questions</h2>
+<p class="lede" dir="rtl">اكتب إجابتك الأول على ورقة، وبعدين افتح الـ model answer وقارن. الإجابات بالإنجليزي بصيغة الامتحان.</p>
+<h3 style="margin:18px 0 10px">Short-answer questions</h3>
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S1. Differentiate between a compiler and an interpreter. How is F# executed?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>A <b>compiler</b> translates source into a target representation such as machine code, bytecode or intermediate language. An <b>interpreter</b> evaluates a program or its intermediate representation. Modern implementations may combine both. F# normally compiles to <b>Common Intermediate Language (CIL)</b>, which .NET typically <b>JIT-compiles</b> into native machine code.</p></div></details>
+
+<details class="wq"><summary><span class="mk">4 marks</span><span class="t">S2. List the stages of the language processing pipeline and the job of each.</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>Source -&gt; Lexer -&gt; Tokens -&gt; Parser -&gt; AST
+       -&gt; Semantic checks -&gt; Evaluator -&gt; Result</pre><p>The <b>lexer</b> recognizes individual elements; the <b>parser</b> validates their arrangement; <b>semantic analysis</b> checks meaning, scope and types; the <b>evaluator</b> computes the result. In MiniPL some semantic checks happen during evaluation instead of in a separate static analyzer.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S3. What does MiniPL support, and what are its planned extensions?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>MiniPL supports 32-bit integer arithmetic, unary negation, parentheses, global variable declarations, variable references, expression statements and print statements. Semicolons terminate statements. Functions, loops, strings and static typing are future extensions.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S4. Define lexical analysis. What are the keywords, identifier and integer rules?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>Lexical analysis converts characters into tokens. Keywords are <b>let</b> and <b>print</b>. Identifiers start with a letter or underscore and may contain digits thereafter. Integers contain ASCII digits. Whitespace is ignored; unknown characters cause lexical errors.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S5. State the time and space complexity of the lexer and one failure case for integer literals.</span></summary><div class="ans"><h5>Model answer</h5>
+<p>The lexer takes <b>O(n)</b> time and <b>O(n)</b> worst-case space for n source characters. Integer literals outside the supported range cause conversion errors.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S6. What is syntax? Why is 5 + * 3 invalid although its tokens are recognizable?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>Syntax defines valid token arrangements. The lexer recognizes 5, +, * and 3 as valid tokens, but the arrangement (two operators in a row) matches no production rule, so the parser rejects it with "Expected expression".</p></div></details>
+
+<details class="wq"><summary><span class="mk">4 marks</span><span class="t">S7. Define a context-free grammar and BNF.</span></summary><div class="ans"><h5>Model answer</h5>
+<p>A context-free grammar is <b>G = (V, Σ, P, S)</b>: V = nonterminals, Σ = terminals, P = production rules, S = start symbol. <b>BNF</b> describes the production rules, e.g.:</p><pre>&lt;expression&gt; ::= &lt;number&gt;
+               | &lt;expression&gt; "+" &lt;expression&gt;
+               | &lt;expression&gt; "*" &lt;expression&gt;</pre></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S8. What is an ambiguous grammar? Illustrate with 5 + 3 * 2.</span></summary><div class="ans"><h5>Model answer</h5>
+<p>An ambiguous grammar permits more than one parse tree for the same input. For 5 + 3 * 2 the correct grouping is <b>5 + (3 * 2) = 11</b>, not (5 + 3) * 2 = 16. The BNF above is ambiguous because it gives no precedence.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S9. State MiniPL operator precedence and associativity.</span></summary><div class="ans"><h5>Model answer</h5>
+<p>Highest to lowest: parentheses, unary negation, multiplication/division, addition/subtraction. Binary operators associate to the left: 10 - 3 - 2 = (10 - 3) - 2 = 5.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S10. What is an AST and why use discriminated unions for it?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>An AST represents the essential structure of a program without punctuation. Discriminated unions model each expression and statement variant, and pattern matching makes the parser and evaluator easy to write and check.</p><pre>type Expr = Number of int | Variable of string | Negate of Expr
+          | Add of Expr * Expr | Subtract of Expr * Expr
+          | Multiply of Expr * Expr | Divide of Expr * Expr
+type Statement = Let of string * Expr | Print of Expr | Expression of Expr</pre></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S11. What is an immutable environment? What does Map.add do?</span></summary><div class="ans"><h5>Model answer</h5>
+<p>An environment is a <b>Map&lt;string,int&gt;</b> that maps variable names to integer values. <b>Map.add returns a new map</b>, preserving the previous environment. Unknown variables and division by zero produce runtime errors.</p></div></details>
+
+<details class="wq"><summary><span class="mk">3 marks</span><span class="t">S12. Give three limitations of the teaching implementation.</span></summary><div class="ans"><h5>Model answer</h5>
+<p>It uses <b>exceptions</b> for errors, it <b>does not track source spans</b>, and it <b>does not define checked arithmetic overflow behavior</b>. Production implementations require richer diagnostics and resource limits.</p></div></details>
+
+<h3 style="margin:26px 0 10px">Long-form questions</h3>
+<details class="wq"><summary><span class="mk">10 marks</span><span class="t">L1. Explain the design of the MiniPL lexer and trace tokenize "let x = 5 + 3 * 2;".</span></summary><div class="ans"><h5>Model answer</h5>
+<p>The lexer scans the string with a recursive function <b>scan i acc</b>. At the end it appends <b>TEOF</b> and reverses the accumulator. Whitespace is skipped; digit runs become <b>TInt</b>; letter/underscore runs become <b>TLet</b>, <b>TPrint</b> or <b>TIdentifier</b>; single characters map to operator and punctuation tokens; any other character raises "Unexpected 'c' at i".</p><pre>[TLet; TIdentifier "x"; TEquals; TInt 5; TPlus;
+ TInt 3; TMultiply; TInt 2; TSemicolon; TEOF]</pre><p>Complexity: O(n) time, O(n) worst-case space.</p></div></details>
+
+<details class="wq"><summary><span class="mk">10 marks</span><span class="t">L2. Write the unambiguous EBNF grammar of MiniPL and explain how it enforces precedence and left associativity.</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>program    ::= { statement } EOF
+statement  ::= "let" identifier "=" expression ";"
+             | "print" expression ";"
+             | expression ";"
+expression ::= term { ("+" | "-") term }
+term       ::= unary { ("*" | "/") unary }
+unary      ::= "-" unary | primary
+primary    ::= integer | identifier | "(" expression ")"</pre><p><b>Precedence:</b> the rules are layered. * and / live in <b>term</b>, one level below + and - in <b>expression</b>, so products are grouped first. <b>unary</b> binds tighter still and <b>primary</b> contains the parenthesized expression, which restarts at the top. <b>Associativity:</b> the repetition { … } is implemented by left-associative accumulation, so 10 - 3 - 2 becomes Subtract(Subtract(10,3),2).</p></div></details>
+
+<details class="wq"><summary><span class="mk">10 marks</span><span class="t">L3. Explain recursive descent parsing and trace parseExpr on 5 + 3 * 2 ;</span></summary><div class="ans"><h5>Model answer</h5>
+<p>Each grammar rule becomes a function; each returns an AST node and the remaining tokens. parseExpr calls parseTerm, which calls parseUnary, which calls parsePrimary.</p><pre>parseExpr [5 + 3 * 2 ;]
+  parseTerm → Number 5, rest [+ 3 * 2 ;]
+  loop (Number 5): sees + → parseTerm [3 * 2 ;]
+        parseUnary → Number 3; sees * → Number 2
+        → Multiply(Number 3, Number 2)
+  → Add(Number 5, Multiply(Number 3, Number 2))
+evaluate → 5 + 6 = 11</pre><p>Because multiplication is parsed inside parseTerm, it is grouped before the + sees it.</p></div></details>
+
+<details class="wq"><summary><span class="mk">8 marks</span><span class="t">L4. Draw the AST of (2 + 3) * 4 - 1 and evaluate it. Then show why 20 / 5 / 2 = 2.</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>Subtract(Multiply(Add(Number 2, Number 3), Number 4), Number 1)
+
+        -
+       / \
+      *   1
+     / \
+    +   4
+   / \
+  2   3        → (5 * 4) - 1 = 19
+
+20 / 5 / 2 = Divide(Divide(Number 20, Number 5), Number 2)
+           = (20 / 5) / 2 = 4 / 2 = 2     (left associativity)</pre></div></details>
+
+<details class="wq"><summary><span class="mk">10 marks</span><span class="t">L5. Explain evaluation with immutable environments and trace the program: let x = 10; let y = 20; print x + y * 2;</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>env0 = {}
+let x = 10;  → Map.add "x" 10 env0   → env1 = {x=10}
+let y = 20;  → Map.add "y" 20 env1   → env2 = {x=10, y=20}
+print x + y * 2;
+   evaluate env2 (Add(Variable x, Multiply(Variable y, Number 2)))
+   = 10 + (20 * 2) = 50      → prints 50, env unchanged</pre><p><b>run</b> = tokenize |&gt; parseProgram |&gt; List.fold execute Map.empty. execute returns a new env for Let and the same env for Print and Expression. env0 and env1 still exist unchanged because Map.add returns a new map. Errors: undefined variable and division by zero are runtime errors.</p></div></details>
+
+<details class="wq"><summary><span class="mk">8 marks</span><span class="t">L6. Extend MiniPL with the modulo operator at multiplication precedence (Exercise 5).</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>Token:   | TModulo
+Lexer:   | '%' -&gt; scan (i+1) (TModulo :: acc)
+AST:     | Modulo of Expr * Expr
+Grammar: term ::= unary { ("*" | "/" | "%") unary }
+Parser (parseTerm):
+        | TModulo :: tail -&gt;
+            let right, rest = parseUnary tail
+            loop (Modulo(left,right)) rest
+Evaluator:
+    | Modulo(a,b) -&gt;
+        let x = evaluate env a
+        let y = evaluate env b
+        if y = 0 then failwith "Division by zero"
+        x % y</pre><p>Placing it in parseTerm gives it the same precedence and left associativity as * and /.</p></div></details>
+
+<details class="wq"><summary><span class="mk">8 marks</span><span class="t">L7. Classify these inputs as lexical, syntax or runtime errors, with the message: print 5 $ 3; · print 1 · print 5 + * 3; · print unknown; · print 1 / 0;</span></summary><div class="ans"><h5>Model answer</h5>
+<pre>print 5 $ 3;   lexical  Unexpected '$' at 8
+print 1         syntax   Expected ';'
+print 5 + * 3;  syntax   Expected expression
+print unknown;  runtime  Undefined variable: unknown
+print 1 / 0;    runtime  Division by zero</pre><p>Because run tokenizes and parses the whole program before executing it, lexical and syntax errors prevent any output; a runtime error happens after the earlier statements have already executed.</p></div></details>
+
+</section>
+
+<section class="panel" id="p-revision" hidden>
+<h2 class="ph">Phase 5 · Rapid Revision</h2>
+<p class="lede" dir="rtl">صفحة واحدة تغطي كل حاجة، وبعدها Night-before cheat sheet.</p>
+
+<h3 style="margin:8px 0 10px">One-page revision sheet</h3>
+<div class="sheet">
+<div class="tile"><h4>Compiler / Interpreter</h4><ul><li>Compiler: source → target code</li><li>Interpreter: evaluates program / IR</li><li>F# → CIL → .NET JIT → native</li></ul></div>
+<div class="tile"><h4>Pipeline</h4><ul><li>Source → Lexer → Tokens → Parser → AST → Semantic checks → Evaluator → Result</li><li>Lexer: elements · Parser: arrangement · Semantic: meaning, scope, types</li></ul></div>
+<div class="tile"><h4>MiniPL</h4><ul><li>32-bit int, unary −, ( ), global vars, expression + print statements</li><li>; terminates</li><li>Future: functions, loops, strings, static typing</li></ul></div>
+<div class="tile"><h4>Lexer</h4><ul><li>Keywords: let, print</li><li>Identifier: letter/_ then digits ok</li><li>Whitespace ignored; unknown char = lexical error</li><li>O(n) time, O(n) space</li></ul></div>
+<div class="tile"><h4>Grammar</h4><ul><li>G = (V, Σ, P, S) · BNF</li><li>5 + * 3: valid tokens, invalid syntax</li><li>Ambiguous = more than one parse tree</li></ul></div>
+<div class="tile"><h4>Precedence</h4><ul><li>( ) → unary − → * / → + −</li><li>Left associative: 10 − 3 − 2 = 5</li><li>5 + 3 * 2 = 11, (5 + 3) * 2 = 16</li></ul></div>
+<div class="tile"><h4>EBNF</h4><ul><li>program { statement } EOF</li><li>statement: let / print / expr ;</li><li>expression: term {(+|−) term}</li><li>term: unary {(*|/) unary}</li><li>unary: − unary | primary</li><li>primary: int | id | ( expr )</li></ul></div>
+<div class="tile"><h4>AST</h4><ul><li>Expr: Number, Variable, Negate, Add, Subtract, Multiply, Divide</li><li>Statement: Let, Print, Expression</li></ul></div>
+<div class="tile"><h4>Parser</h4><ul><li>Rule = function → (AST, remaining tokens)</li><li>parseExpr → Term → Unary → Primary</li><li>loop = left accumulation</li><li>Errors: Expected ';' / ')' / expression</li></ul></div>
+<div class="tile"><h4>Evaluator</h4><ul><li>Env = Map&lt;string,int&gt;, Map.add = new map</li><li>Undefined variable · Division by zero</li><li>execute: Let / Print / Expression</li><li>run = tokenize |&gt; parseProgram |&gt; fold</li></ul></div>
+<div class="tile"><h4>Expected results</h4><ul><li>11 · 16 · 5 · 2 · 4 · error · error</li></ul></div>
+<div class="tile"><h4>Lab &amp; limits</h4><ul><li>25 + 40 + 30 + 25 = 120 min</li><li>Exceptions · no source spans · no overflow rules</li></ul></div>
+</div>
+
+<h3 style="margin:28px 0 10px">Night-before cheat sheet</h3>
+<div class="box key" dir="rtl"><span class="lbl">الخطة (15 دقيقة)</span>اقرا الجدول بصوت عالي، وبعدين غطّي الشاشة واكتب الـ pipeline والـ EBNF بالترتيب، وارسم AST لـ (2 + 3) * 4 - 1 وراجع الـ expected results، وبعدين نام.</div>
+<div class="tw"><table><thead><tr><th>Must remember</th><th>One line</th></tr></thead><tbody>
+<tr><td>Pipeline</td><td>Lexer → Parser → AST → Semantic → Evaluator</td></tr>
+<tr><td>Precedence</td><td>( ) → unary − → * / → + − · left associative</td></tr>
+<tr><td>EBNF</td><td>program · statement · expression · term · unary · primary</td></tr>
+<tr><td>AST</td><td>Expr (7) + Statement (3)</td></tr>
+<tr><td>Parser</td><td>each rule = function returning (AST, remaining tokens)</td></tr>
+<tr><td>Env</td><td>Map&lt;string,int&gt; · Map.add returns a new map</td></tr>
+<tr><td>Errors</td><td>Lexical: Unexpected char · Syntax: Expected ';' / ')' / expression · Runtime: Undefined variable / Division by zero</td></tr>
+<tr><td>Results</td><td>11, 16, 5, 2, 4, error, error</td></tr>
+</tbody></table></div>
+<h4 style="color:var(--accent)">Last-minute checklist (محفوظة على جهازك)</h4>
+<div id="ckList"></div>
+<h4 style="color:var(--accent)">Exam strategy</h4>
+<div class="grid">
+<div class="tile"><h4>MCQ</h4><ul><li>احسب الـ expression بالـ precedence والـ left associativity.</li><li>حدّد نوع الـ error: lexical / syntax / runtime.</li><li>اقرا الـ F# code وتتبّع (AST, rest).</li></ul></div>
+<div class="tile"><h4>Written</h4><ul><li>عرّف ثم اديلي مثال أو trace.</li><li>ارسم الـ AST دايمًا.</li><li>اكتب الـ grammar rule قبل الكود.</li></ul></div>
+</div>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var root=document.documentElement;
+
+/* ---------- theme ---------- */
+function eff(){var a=root.getAttribute('data-theme');if(a)return a;return (window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}
+function themeLabel(){$('#themeBtn').textContent=eff()==='dark'?'Light':'Dark'}
+try{var st=localStorage.getItem('pl5-theme');if(st)root.setAttribute('data-theme',st)}catch(e){}
+themeLabel();
+$('#themeBtn').addEventListener('click',function(){var n=eff()==='dark'?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('pl5-theme',n)}catch(e){}themeLabel()});
+
+/* ---------- tabs ---------- */
+var TABS=['explain','summary','memory','mcq','written','revision'];
+function show(name){
+  if(TABS.indexOf(name)<0)name='explain';
+  TABS.forEach(function(t){var p=$('#p-'+t),b=$('#t-'+t);p.hidden=(t!==name);b.setAttribute('aria-selected',t===name?'true':'false');b.tabIndex=t===name?0:-1});
+  window.scrollTo(0,0);expLabel();
+  try{localStorage.setItem('pl5-tab',name)}catch(e){}
+}
+function current(){var h=(location.hash||'').replace('#','');if(TABS.indexOf(h)>=0)return h;var s=null;try{s=localStorage.getItem('pl5-tab')}catch(e){}return TABS.indexOf(s)>=0?s:'explain'}
+$$('.tab').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-tab');if(location.hash==='#'+n)show(n);else location.hash=n})});
+window.addEventListener('hashchange',function(){show(current())});
+
+/* expand / collapse */
+function activePanel(){return $$('.panel').filter(function(p){return !p.hidden})[0]}
+function dets(){return $$('details',activePanel())}
+function expLabel(){var d=dets();var allOpen=d.length&&d.every(function(x){return x.open});$('#expandAll').textContent=allOpen?'Collapse all':'Expand all'}
+$('#expandAll').addEventListener('click',function(){var d=dets();var allOpen=d.every(function(x){return x.open});d.forEach(function(x){x.open=!allOpen});expLabel()});
+document.addEventListener('toggle',function(e){if(e.target.tagName==='DETAILS')expLabel()},true);
+
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+
+/* ---------- MiniPL engine (same algorithm as the lecture) ---------- */
+var MP=(function(){
+  function fail(stage,msg){var e=new Error(msg);e.stage=stage;throw e}
+  function tokenize(s){
+    var n=s.length,acc=[],i=0;
+    function isStart(c){return /\p{L}/u.test(c)||c==='_'}
+    function isPart(c){return /[\p{L}\p{Nd}]/u.test(c)||c==='_'}
+    function isDigit(c){return c>='0'&&c<='9'}
+    function sw(p,i){while(i<n&&p(s[i]))i++;return i}
+    var SYM={'+':'TPlus','-':'TMinus','*':'TMultiply','/':'TDivide','=':'TEquals','(':'TLParen',')':'TRParen',';':'TSemicolon'};
+    while(i<n){
+      var c=s[i];
+      if(/\s/.test(c)){i++;continue}
+      if(isDigit(c)){var j=sw(isDigit,i),txt=s.substring(i,j),v=Number(txt);if(v>2147483647)fail('Lexical','Integer literal out of range: '+txt);acc.push({k:'TInt',v:v});i=j;continue}
+      if(isStart(c)){var j2=sw(isPart,i),w=s.substring(i,j2);acc.push(w==='let'?{k:'TLet'}:w==='print'?{k:'TPrint'}:{k:'TIdentifier',v:w});i=j2;continue}
+      if(SYM[c]){acc.push({k:SYM[c]});i++;continue}
+      fail('Lexical',"Unexpected '"+c+"' at "+i);
+    }
+    acc.push({k:'TEOF'});return acc;
+  }
+  function parse(t){
+    function parseExpr(i){var r=parseTerm(i),left=r[0];i=r[1];
+      for(;;){var k=t[i].k;
+        if(k==='TPlus'){r=parseTerm(i+1);left={k:'Add',a:left,b:r[0]};i=r[1]}
+        else if(k==='TMinus'){r=parseTerm(i+1);left={k:'Subtract',a:left,b:r[0]};i=r[1]}
+        else return [left,i]}}
+    function parseTerm(i){var r=parseUnary(i),left=r[0];i=r[1];
+      for(;;){var k=t[i].k;
+        if(k==='TMultiply'){r=parseUnary(i+1);left={k:'Multiply',a:left,b:r[0]};i=r[1]}
+        else if(k==='TDivide'){r=parseUnary(i+1);left={k:'Divide',a:left,b:r[0]};i=r[1]}
+        else return [left,i]}}
+    function parseUnary(i){if(t[i].k==='TMinus'){var r=parseUnary(i+1);return [{k:'Negate',a:r[0]},r[1]]}return parsePrimary(i)}
+    function parsePrimary(i){var x=t[i];
+      if(x.k==='TInt')return [{k:'Number',v:x.v},i+1];
+      if(x.k==='TIdentifier')return [{k:'Variable',v:x.v},i+1];
+      if(x.k==='TLParen'){var r=parseExpr(i+1);if(t[r[1]].k==='TRParen')return [r[0],r[1]+1];fail('Syntax',"Expected ')'")}
+      fail('Syntax','Expected expression')}
+    function semi(i){if(t[i].k==='TSemicolon')return i+1;fail('Syntax',"Expected ';'")}
+    function stmt(i){
+      if(t[i].k==='TLet'&&t[i+1]&&t[i+1].k==='TIdentifier'&&t[i+2]&&t[i+2].k==='TEquals'){var r=parseExpr(i+3);return [{k:'Let',name:t[i+1].v,e:r[0]},semi(r[1])]}
+      if(t[i].k==='TPrint'){var r2=parseExpr(i+1);return [{k:'Print',e:r2[0]},semi(r2[1])]}
+      var r3=parseExpr(i);return [{k:'Expression',e:r3[0]},semi(r3[1])]}
+    var out=[],i=0;while(t[i].k!=='TEOF'){var r=stmt(i);out.push(r[0]);i=r[1]}return out;
+  }
+  function ev(env,x){
+    switch(x.k){
+      case 'Number':return x.v;
+      case 'Variable':if(!env.has(x.v))fail('Runtime','Undefined variable: '+x.v);return env.get(x.v);
+      case 'Negate':return (-ev(env,x.a))|0;
+      case 'Add':{var a=ev(env,x.a),b=ev(env,x.b);return (a+b)|0}
+      case 'Subtract':{var a2=ev(env,x.a),b2=ev(env,x.b);return (a2-b2)|0}
+      case 'Multiply':{var a3=ev(env,x.a),b3=ev(env,x.b);return Math.imul(a3,b3)}
+      case 'Divide':{var a4=ev(env,x.a),b4=ev(env,x.b);if(b4===0)fail('Runtime','Division by zero');return Math.trunc(a4/b4)|0}
+    }}
+  function execute(env,s,out){
+    if(s.k==='Let'){var v=ev(env,s.e),m=new Map(env);m.set(s.name,v);return m}
+    if(s.k==='Print'){out.push(String(ev(env,s.e)));return env}
+    ev(env,s.e);return env}
+  function show(x){switch(x.k){
+    case 'Number':return 'Number '+x.v;case 'Variable':return 'Variable "'+x.v+'"';
+    case 'Negate':return 'Negate('+show(x.a)+')';
+    default:return x.k+'('+show(x.a)+', '+show(x.b)+')'}}
+  function tree(x,pre,last,root,lines){
+    var lab=x.k==='Number'?'Number '+x.v:x.k==='Variable'?'Variable "'+x.v+'"':x.k;
+    lines.push(root?lab:pre+(last?'└─ ':'├─ ')+lab);
+    var kids=x.k==='Negate'?[x.a]:(x.a&&x.b?[x.a,x.b]:[]);
+    var np=root?'':pre+(last?'   ':'│  ');
+    kids.forEach(function(c,i){tree(c,np,i===kids.length-1,false,lines)});}
+  function run(src){
+    var res={tokens:[],ast:[],out:[],env:new Map(),err:null};
+    try{res.tokens=tokenize(src);res.ast=parse(res.tokens);
+      var env=new Map();
+      for(var i=0;i<res.ast.length;i++){env=execute(env,res.ast[i],res.out);res.env=env}
+    }catch(e){res.err={stage:e.stage||'Internal',msg:e.message}}
+    return res}
+  return {run:run,show:show,tree:tree,tokenize:tokenize}
+})();
+function tokTxt(t){return t.k+(t.k==='TInt'?' '+t.v:t.k==='TIdentifier'?' "'+t.v+'"':'')}
+
+/* ---------- playground ---------- */
+var PRE=[["Spec example", "let x = 10;\nlet y = 20;\nlet z = x + y * 2;\nprint z;\nprint (x + y) * 2;\nprint -x;"], ["5 + 3 * 2", "print 5 + 3 * 2;"], ["(5 + 3) * 2", "print (5 + 3) * 2;"], ["10 - 3 - 2", "print 10 - 3 - 2;"], ["20 / 5 / 2", "print 20 / 5 / 2;"], ["-(-4)", "print -(-4);"], ["1 / 0", "print 1; print 1 / 0;"], ["unknown", "print unknown;"], ["5 + * 3", "print 5 + * 3;"], ["no ;", "print 1"], ["bad char", "print 5 $ 3;"], ["1x", "let a = 1x;"]];
+(function(){
+  var ta=$('#plSrc');if(!ta)return;
+  $('#plPre').innerHTML=PRE.map(function(p,i){return '<button type="button" class="fb" data-i="'+i+'">'+p[0]+'</button>'}).join('');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+  function go(){
+    var r=MP.run(ta.value);
+    $('#plTok').innerHTML=r.tokens.map(function(t){return '<span>'+esc(tokTxt(t))+'</span>'}).join('')||'<span class="e">(no tokens)</span>';
+    var out=[];
+    r.ast.forEach(function(s,i){
+      var head=s.k==='Let'?'Let("'+s.name+'", '+MP.show(s.e)+')':s.k+'('+MP.show(s.e)+')';
+      out.push('#'+(i+1)+'  '+head);
+      var tl=[];MP.tree(s.e,'',true,true,tl);tl.forEach(function(l){out.push('    '+l)});
+    });
+    $('#plAst').textContent=out.join('\n')||'(no AST)';
+    $('#plOut').textContent=r.out.join('\n')||'(no output)';
+    var keys=Array.from(r.env.keys()).sort();
+    $('#plEnv').textContent='env = {'+keys.map(function(k){return k+'='+r.env.get(k)}).join(', ')+'}';
+    var eb=$('#plErr');
+    if(r.err){eb.style.display='block';eb.className='box trap';eb.innerHTML='<span class="lbl">'+r.err.stage+' error</span><p style="text-align:left">'+esc(r.err.msg)+(r.err.stage==='Runtime'&&r.out.length?' (the earlier statements already ran)':'')+(r.err.stage!=='Runtime'?' — nothing was executed.':'')+'</p>'}
+    else eb.style.display='none';
+  }
+  ta.addEventListener('input',go);
+  $('#plPre').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;ta.value=PRE[+b.dataset.i][1];go()});
+  go();
+})();
+
+/* ---------- precedence trainer ---------- */
+var SCN=[["5 + 3 * 2", [16, 13, 10], "* binds tighter than +: 5 + (3 × 2)."], ["(5 + 3) * 2", [11, 13, 8], "Parentheses override precedence: (5 + 3) × 2."], ["10 - 3 - 2", [9, 15, 11], "Left associative: (10 − 3) − 2."], ["20 / 5 / 2", [10, 8, 4], "Left associative: (20 / 5) / 2 = 4 / 2."], ["-(-4)", [-4, 0, 8], "Negate(Negate 4) = 4."], ["2 + 3 * 4 - 1", [19, 11, 15], "(2 + (3 × 4)) − 1 = 13."], ["-7 / 2", [-4, 3, 4], "Unary first: (−7) / 2. Integer division truncates toward zero (extra, from .NET)."], ["100 / 10 / 5 * 2", [1, 25, 100], "Same level, left to right: ((100 / 10) / 5) × 2 = 4."], ["(2 + 3) * 4 - 1", [15, 13, 20], "((2 + 3) × 4) − 1 = 19."]];
+(function(){
+  if(!$('#prQ'))return;
+  var order=shuf(SCN.map(function(_,i){return i})),pos=0,ok=0,tot=0,answered=false,cur=null;
+  function show(){
+    var s=SCN[order[pos%order.length]];answered=false;
+    var r=MP.run('print '+s[0]+';');var correct=+r.out[0];
+    var opts=shuf([correct].concat(s[1].filter(function(v){return v!==correct})).slice(0,4));
+    cur={c:correct,o:opts,s:s};
+    $('#prQ').textContent='print '+s[0]+';';
+    $('#prOpts').innerHTML=opts.map(function(v,k){return '<button type="button" data-k="'+k+'">'+v+'</button>'}).join('');
+    $('#prFb').style.display='none';$('#prScore').textContent='Correct '+ok+' / '+tot;
+  }
+  $('#prOpts').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b||answered)return;answered=true;
+    var k=+b.dataset.k,good=cur.o[k]===cur.c;tot++;if(good)ok++;
+    $$('#prOpts button').forEach(function(x,i){x.disabled=true;if(cur.o[i]===cur.c)x.classList.add('ok');else if(i===k)x.classList.add('no')});
+    var f=$('#prFb');f.className='box '+(good?'key':'trap');f.style.display='block';
+    f.innerHTML='<span class="lbl">'+(good?'Correct · صح':'Wrong · غلط')+'</span><p dir="ltr" style="text-align:left">= '+cur.c+'. '+cur.s[2]+'</p>';
+    $('#prScore').textContent='Correct '+ok+' / '+tot;
+  });
+  $('#prNext').addEventListener('click',function(){pos++;show()});
+  show();
+})();
+
+/* ---------- MCQ ---------- */
+var MCQ=[{"l": "easy", "q": "A compiler translates source code into…", "c": "A target representation such as machine code, bytecode or intermediate language", "w": ["A final result printed directly", "Only an AST", "Only a list of tokens"], "e": "Section 2: compiler = source → <b>target representation</b> ثم execution."}, {"l": "easy", "q": "An interpreter…", "c": "Evaluates a program or its intermediate representation", "w": ["Produces machine code ahead of time only", "Only tokenizes the source", "Is never used with F#"], "e": "Section 2: interpreter = <b>evaluates a program or its IR</b> وبيدّي الـ result."}, {"l": "medium", "q": "F# normally compiles to…", "c": "Common Intermediate Language (CIL), which .NET JIT-compiles into native code", "w": ["Native machine code directly with no JIT", "Java bytecode run on the JVM", "A token stream that is interpreted line by line"], "e": "F# → CIL → .NET JIT → native code."}, {"l": "easy", "q": "What is the order of the language processing stages?", "c": "Lexer, Parser, Semantic checks, Evaluator", "w": ["Parser, Lexer, Evaluator, Semantic checks", "Lexer, Evaluator, Parser, Semantic checks", "Semantic checks, Lexer, Parser, Evaluator"], "e": "Source → Lexer → Tokens → Parser → AST → Semantic checks → Evaluator → Result."}, {"l": "easy", "q": "The lexer…", "c": "Recognizes individual elements (tokens)", "w": ["Validates their arrangement", "Checks meaning, scope and types", "Computes the final result"], "e": "<b>Lexer</b> = العناصر. <b>Parser</b> = الترتيب."}, {"l": "medium", "q": "The parser…", "c": "Validates the arrangement of tokens and builds the AST", "w": ["Splits characters into tokens", "Looks up variables in the environment", "Prints the result"], "e": "الـ parser بيتأكد من ترتيب الـ tokens حسب الـ grammar وبيبني الـ AST."}, {"l": "medium", "q": "Semantic analysis checks…", "c": "Meaning, scope and types", "w": ["Only punctuation", "Character encodings", "Token boundaries"], "e": "Section 3: <b>meaning, scope and types</b>."}, {"l": "medium", "q": "Where does MiniPL perform some of its semantic checks?", "c": "During evaluation, instead of using a separate static analyzer", "w": ["In the lexer", "In a separate static type checker", "It performs none"], "e": "الملف: بعض الـ semantic checks (زي undefined variable) بتحصل وقت الـ evaluation."}, {"l": "easy", "q": "Which is a future extension (not supported by MiniPL)?", "c": "Functions", "w": ["Unary negation", "Print statements", "Global variable declarations"], "e": "المستقبل: <b>functions, loops, strings, static typing</b>."}, {"l": "easy", "q": "What kind of numbers does MiniPL support?", "c": "32-bit integers", "w": ["64-bit floating point", "Arbitrary-precision integers", "Complex numbers"], "e": "MiniPL = <b>32-bit integer arithmetic</b>."}, {"l": "easy", "q": "What terminates a MiniPL statement?", "c": "A semicolon", "w": ["A newline", "A period", "A closing parenthesis"], "e": "Semicolons terminate statements."}, {"l": "easy", "q": "Which words are keywords in MiniPL?", "c": "let and print", "w": ["let and var", "print and return", "let and if"], "e": "Keywords = <b>let</b> و <b>print</b> بس."}, {"l": "medium", "q": "An identifier must start with…", "c": "A letter or an underscore", "w": ["A digit", "A plus sign", "A semicolon"], "e": "يبدأ بـ letter أو _ وممكن يحتوي digits بعد كده."}, {"l": "medium", "q": "What does the lexer do with whitespace?", "c": "Ignores it", "w": ["Creates a whitespace token", "Raises an error", "Treats it as TEOF"], "e": "<span class=\"mono\">Char.IsWhiteSpace c -> scan (i+1) acc</span>."}, {"l": "medium", "q": "What happens when the lexer meets an unknown character such as @?", "c": "A lexical error: Unexpected '@' at i", "w": ["The character is ignored", "It becomes a TIdentifier", "It becomes TEOF"], "e": "<span class=\"mono\">failwithf \"Unexpected '%c' at %d\" c i</span>."}, {"l": "medium", "q": "Which statement describes a limitation of the teaching implementation?", "c": "It uses exceptions and does not track source spans", "w": ["It cannot evaluate addition", "It has no variables", "It checks integer overflow with full source spans"], "e": "الملف: exceptions, no source spans, no checked-overflow definition."}, {"l": "hard", "q": "How many tokens (including TEOF) does tokenize \"let x = 5 + 3 * 2;\" produce?", "c": "10", "w": ["9", "8", "11"], "e": "TLet, TIdentifier \"x\", TEquals, TInt 5, TPlus, TInt 3, TMultiply, TInt 2, TSemicolon, <b>TEOF</b> = 10."}, {"l": "medium", "q": "What is the lexer complexity for n source characters?", "c": "O(n) time and O(n) worst-case space", "w": ["O(1) time and O(1) space", "O(n²) time", "O(log n) time"], "e": "Section 5.1."}, {"l": "medium", "q": "Which input contains recognizable tokens but is syntactically invalid?", "c": "5 + * 3", "w": ["5 + 3", "(5)", "-5"], "e": "Section 6: الـ lexer يقبله، والـ parser يرفضه (<span class=\"mono\">Expected expression</span>)."}, {"l": "medium", "q": "In G = (V, Σ, P, S), what is Σ?", "c": "The set of terminals", "w": ["The nonterminals", "The production rules", "The start symbol"], "e": "V = nonterminals · Σ = terminals · P = productions · S = start."}, {"l": "medium", "q": "An ambiguous grammar is one that…", "c": "Permits more than one parse tree for the same input", "w": ["Has no start symbol", "Accepts no input", "Has only terminals"], "e": "تعريف الملف."}, {"l": "easy", "q": "What does print 5 + 3 * 2; output?", "c": "11", "w": ["16", "13", "10"], "e": "الضرب الأول: 5 + (3 × 2) = <b>11</b>."}, {"l": "medium", "q": "Which has the highest precedence in MiniPL?", "c": "Parentheses", "w": ["Unary negation", "Multiplication", "Addition"], "e": "Parentheses → unary negation → * / → + −."}, {"l": "medium", "q": "What does print 10 - 3 - 2; output?", "c": "5", "w": ["9", "15", "-5"], "e": "Left associative: (10 − 3) − 2 = <b>5</b>."}, {"l": "hard", "q": "What does print 20 / 5 / 2; output?", "c": "2", "w": ["10", "8", "4"], "e": "(20 / 5) / 2 = 4 / 2 = <b>2</b>. لو right: 20 / (5/2) = 10."}, {"l": "medium", "q": "Which EBNF rule handles + and −?", "c": "expression", "w": ["term", "unary", "primary"], "e": "<span class=\"mono\">expression ::= term { (\"+\" | \"-\") term }</span>."}, {"l": "medium", "q": "Which EBNF rule refers to itself so that - - 4 is allowed?", "c": "unary", "w": ["term", "primary", "program"], "e": "<span class=\"mono\">unary ::= \"-\" unary | primary</span>."}, {"l": "medium", "q": "How is the repetition { … } in expression and term implemented?", "c": "By left-associative accumulation", "w": ["By right-associative recursion", "By backtracking", "By a lookup table"], "e": "الـ loop بيلفّ الـ left جوّه node جديدة كل مرة."}, {"l": "easy", "q": "How many variants does the Expr type have?", "c": "7", "w": ["3", "5", "9"], "e": "Number, Variable, Negate, Add, Subtract, Multiply, Divide."}, {"l": "medium", "q": "Which AST represents 5 + 3 * 2?", "c": "Add(Number 5, Multiply(Number 3, Number 2))", "w": ["Multiply(Add(Number 5, Number 3), Number 2)", "Add(Multiply(Number 5, Number 3), Number 2)", "Add(Number 5, Number 3, Number 2)"], "e": "الـ example في Section 8."}, {"l": "medium", "q": "What does each recursive descent function return?", "c": "An AST node and the remaining tokens", "w": ["Only an AST node", "Only a token list", "A boolean"], "e": "<span class=\"mono\">parseTerm tokens</span> ← <span class=\"mono\">(left, rest)</span>."}, {"l": "medium", "q": "Which parser function handles parentheses?", "c": "parsePrimary", "w": ["parseExpr", "parseTerm", "parseUnary"], "e": "parsePrimary: <span class=\"mono\">TLParen :: tail</span> ← parseExpr ثم يتأكد من <span class=\"mono\">TRParen</span>."}, {"l": "medium", "q": "A statement is missing its semicolon. What message is raised?", "c": "Expected ';'", "w": ["Expected ')'", "Unexpected ';'", "Undefined variable"], "e": "<span class=\"mono\">expectSemicolon</span>."}, {"l": "hard", "q": "When does parseProgram stop collecting statements?", "c": "When the remaining tokens are exactly [TEOF]", "w": ["At the first semicolon", "At the first print", "When the list is empty"], "e": "<span class=\"mono\">| [TEOF] -> List.rev acc</span>."}, {"l": "medium", "q": "What does Map.add return?", "c": "A new map, preserving the previous environment", "w": ["The same map modified in place", "Unit", "The added value"], "e": "Environment immutable."}, {"l": "medium", "q": "Which of these is a runtime error in MiniPL?", "c": "Division by zero", "w": ["Unexpected '$'", "Expected ';'", "Expected ')'"], "e": "Lexical / syntax / runtime. Division by zero و Undefined variable runtime."}, {"l": "medium", "q": "What does execute return for a Print statement?", "c": "The same environment (after printing)", "w": ["A new environment containing the printed value", "Unit", "The printed integer"], "e": "Print ← <span class=\"mono\">printfn \"%d\" …</span> ثم يرجّع <span class=\"mono\">env</span>."}, {"l": "hard", "q": "What does print -(-4); output?", "c": "4", "w": ["-4", "0", "A runtime error"], "e": "Negate(Negate (Number 4)) = 4."}, {"l": "hard", "q": "What happens when running \"print 1; print 1 / 0;\"?", "c": "1 is printed, then a runtime error occurs", "w": ["Nothing is printed because of a syntax error", "Infinity is printed", "Only an error, with no output"], "e": "البرنامج syntactically صحيح، فبيتنفّذ statement ورا statement: print 1 → 1، بعدين Division by zero."}, {"l": "tricky", "q": "What happens when running \"print 1; print 5 +;\"?", "c": "Nothing is printed: the syntax error stops the run before execution", "w": ["1 is printed, then a syntax error", "1 is printed, then a runtime error", "Nothing is printed and there is no error"], "e": "<span class=\"mono\">run</span> بيعمل tokenize + parseProgram للبرنامج كله قبل execute، فالـ syntax error (<span class=\"mono\">Expected expression</span>) بيمنع أي output. <span class=\"x\">extra</span>", "x": 1}];
+function mk(){return MCQ.map(function(m,i){return {i:i,m:m,opts:shuf([m.c].concat(m.w)),chosen:null,exOpen:true,rev:false,still:false}})}
+var items=mk(),filter='all',revealAll=false;
+function byIndex(i){for(var k=0;k<items.length;k++)if(items[k].i===i)return items[k]}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function card(it){
+  var m=it.m,done=it.chosen!==null,known=done||it.rev||revealAll;
+  var d=document.createElement('div');d.className='q'+(done?' done':'')+(it.still?' still':'');d.dataset.i=it.i;
+  var h='<div class="qh"><span class="qn">Q'+(it.i+1)+'</span><span class="lv '+m.l+'">'+m.l+'</span>'+(m.x?'<span class="x">beyond slides</span>':'')+'</div><p class="qt" dir="auto">'+esc(m.q)+'</p>';
+  it.opts.forEach(function(o,k){
+    var cls='opt';if(known&&o===m.c)cls+=' ok';else if(done&&o===it.chosen)cls+=' no';
+    h+='<button type="button" class="'+cls+'" data-k="'+k+'"'+((done||it.rev)?' disabled':'')+'><span class="l">'+'ABCD'[k]+'</span><span dir="auto">'+esc(o)+'</span></button>';
+  });
+  var tone=done?(it.chosen===m.c?'key':'trap'):'ana',lab=done?(it.chosen===m.c?'Correct · صح':'Wrong · غلط'):'Answer';
+  h+='<div class="ex'+(known&&it.exOpen?' show':'')+'"><div class="box '+tone+'"><span class="lbl">'+lab+'</span><p>'+m.e+'</p></div></div><div class="ln">';
+  if(!known)h+='<button type="button" class="sm-btn" data-act="rev">Show answer</button>';
+  else h+='<button type="button" class="sm-btn" data-act="ex">'+(it.exOpen?'Hide':'Show')+' explanation</button>';
+  d.innerHTML=h+'</div>';return d;
+}
 function render(){
- $("#nav").innerHTML=SECS.map(([k,l])=>`<button data-k="${k}" ${k===cur?'aria-current="page"':""}>${l}</button>`).join("");
- $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.k));
- $("#app").innerHTML=({dash,explain,summary,memory,practice,exam,written,revision,progress})[cur]();
- bind();applySearch();
+  var list=$('#mList');list.innerHTML='';
+  items.filter(function(it){return filter==='all'||it.m.l===filter}).forEach(function(it){it.still=false;list.appendChild(card(it))});
 }
-const topicName=i=>`${i}. ${TOPICS[i-1].t}`;
-function dash(){
- const ans=Object.keys(S.ans).length,cor=Object.keys(S.ans).filter(i=>S.ans[i]===Q[i][4]).length,dn=Object.keys(S.done).length,wt=wrongTopics();
- const next=dn<TOPICS.length?"Study the next unfinished topic in Full explanation.":ans<Q.length?"Continue MCQ practice.":wt.length?"Retry your incorrect questions from topic "+wt[0][0]+".":"Take a full exam simulation.";
- return `<h2>PL3 Lecture 5: Building a Mini Programming Language with F#</h2>
- <div class="grid"><div class="card stat"><b>${TOPICS.length}</b><span>Topics</span></div><div class="card stat"><b>${Q.length}</b><span>MCQs</span></div><div class="card stat"><b>${W.length}</b><span>Written questions</span></div><div class="card stat"><b>${Math.round(dn/TOPICS.length*100)}%</b><span>Topics completed (${dn}/${TOPICS.length})</span></div></div>
- <div class="card"><b>Suggested next:</b> ${next}</div>
- <div class="card"><b>Weak topics</b>${wt.length?"<ul>"+wt.slice(0,4).map(([t,n])=>`<li>${esc(topicName(t))}: ${n} missed</li>`).join("")+"</ul>":"<p>None yet. Answer some MCQs to find them.</p>"}</div>
- <div class="row">${SECS.slice(1).map(([k,l])=>`<button class="btn alt" data-go="${k}">${l}</button>`).join("")}</div>
- <p class="src">Source of truth: the uploaded PL3 Lecture 5 PDF (14 sections, 6 pages). Items marked 'Supplementary' go beyond the slides.</p>
- <div class="card"><b>Notes on the source</b><ul><li>The 'Expected output' line in section 4 is annotated with a comment that is not MiniPL syntax.</li><li>No specific exam format, date or instructor expectations were provided; importance levels (HIGH/MEDIUM/LOW) are my judgement, not stated by the instructor.</li><li>The slide shows nested matches without parentheses in parsePrimary and evaluate; this is reproduced as-is in the source code views except where noted.</li></ul></div>`}
-function explain(){
- return `<h2>Full explanation</h2><div class="card"><b>Contents</b><ol>${TOPICS.map((t,i)=>`<li><a href="#t${i}" data-open="${i}">${esc(t.t)}</a></li>`).join("")}</ol></div>`+TOPICS.map((t,i)=>`<details id="t${i}" class="s"><summary>${i+1}. ${esc(t.t)}<span class="tag ${t.imp}">${t.imp}</span>${S.done[i]?'<span class="tag">done</span>':""}<button class="bm" data-bm="t${i}" aria-label="Bookmark topic">${S.bm["t"+i]?"★":"☆"}</button></summary><div>
- <h3>Introduction</h3><p>${t.intro}</p><h3>Simple explanation</h3><p>${t.simple}</p><h3>Formal definition</h3><div class="def">${t.def}</div>
- <h3>Step by step</h3><ol>${t.steps.map(s=>`<li>${s}</li>`).join("")}</ol><h3>Analogy</h3><p>${t.analogy}</p>
- <h3>Examples</h3><p class="src">Source</p><p>${t.ex}</p><pre>${esc(t.code)}</pre>${t.supp?`<p><i>${esc(t.supp)}</i></p>`:""}
- <h3>Exam perspective</h3><p>${t.exam}</p><h3>Understanding check</h3>${t.chk.map(([q,a])=>`<details><summary>${esc(q)}</summary><div>${esc(a)}</div></details>`).join("")}
- <label><input type="checkbox" data-done="${i}" ${S.done[i]?"checked":""}> Mark topic as completed</label></div></details>`).join("")}
-function summary(){return `<h2>Smart summary</h2>`+TOPICS.map((t,i)=>`<details class="s" open><summary>${esc(t.t)}<span class="tag ${t.imp}">${t.imp}</span></summary><div><p><b>Main idea:</b> ${t.simple}</p><div class="def">${t.def}</div><p><b>MEMORIZE / UNDERSTAND / PRACTICE:</b> ${t.exam}</p></div></details>`).join("")}
-function memory(){return `<h2>Memory and comparisons</h2><div class="card"><h3>Comparison tables</h3><table><tr><th>Concept A</th><th>Concept B</th><th>Key difference</th><th>Exam trap</th></tr>${COMP.map(r=>"<tr>"+r.map(c=>`<td>${esc(c)}</td>`).join("")+"</tr>").join("")}</table></div>
- <div class="card s"><h3>Mnemonics</h3><ul>${MN.map(m=>`<li><b>${esc(m[0])}</b>: ${esc(m[1])}</li>`).join("")}</ul></div>
- <div class="card"><h3>Spaced repetition schedule</h3><table>${SCHED.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join("")}</table><p>Review the grammar/precedence and parser topics most often.</p></div>
- <div class="card s"><h3>Common mistakes</h3><ul><li>Calling 5 + * 3 a lexical error (it is a syntax error).</li><li>Computing 10 − 3 − 2 as 9 (operators are left associative).</li><li>Thinking Map.add mutates the environment.</li><li>Forgetting that unknown variables fail at run time.</li><li>Leaving // comments in MiniPL source.</li></ul></div>`}
-/* ---- MCQ ---- */
-function pool(){return Q.map((q,i)=>i).filter(i=>(P.topic==="all"||Q[i][0]==P.topic)&&(P.diff==="all"||Q[i][1]===P.diff))}
-function practice(){
- if(!P.pool.length||P.fresh)P.pool=pool();P.fresh=false;if(P.i>=P.pool.length)P.i=0;
- let h=`<h2>MCQ practice</h2><div class="row"><label>Topic <select id="ft"><option value="all">All</option>${TOPICS.map((t,i)=>`<option value="${i+1}" ${P.topic==i+1?"selected":""}>${esc(topicName(i+1))}</option>`).join("")}</select></label><label>Difficulty <select id="fd">${["all","Easy","Medium","Hard"].map(d=>`<option ${P.diff===d?"selected":""}>${d}</option>`).join("")}</select></label><button class="btn alt" id="rw">Retry incorrect (${Object.keys(S.wrong).length})</button></div>`;
- if(!P.pool.length)return h+`<div class="card">No questions match these filters. Choose another topic or difficulty.</div>`;
- const id=P.pool[P.i],q=Q[id],a=S.ans[id];
- h+=`<div class="card"><p>Question ${P.i+1} of ${P.pool.length} · ${q[1]} · ${esc(topicName(q[0]))}</p><h3>${esc(q[2])}</h3>`;
- q[3].forEach((o,k)=>{let c="opt";if(a!==undefined){if(k===q[4])c+=" ok";else if(k===a)c+=" no"}h+=`<button class="${c}" data-o="${k}" ${a!==undefined?"disabled":""}>${"ABCD"[k]}. ${esc(o)}</button>`});
- if(a!==undefined)h+=`<div class="exp"><b>${a===q[4]?"Correct.":"Incorrect. Answer: "+"ABCD"[q[4]]+"."}</b> ${esc(q[5])}</div><button class="btn alt" id="rs" style="margin-top:.6rem">Reset this question</button>`;
- const dn=P.pool.filter(i=>S.ans[i]!==undefined),sc=dn.filter(i=>S.ans[i]===Q[i][4]).length;
- return h+`<div class="row"><button class="btn alt" id="pv">Previous</button><button class="btn" id="nx">Next</button><span>Score in this set: ${sc}/${dn.length} answered</span></div></div>`}
-/* ---- Exam ---- */
-function exam(){
- if(!E)return `<h2>Exam simulation</h2><div class="card"><div class="row"><label>Questions <input id="en" type="number" min="5" max="${Q.length}" value="${Math.min(20,Q.length)}"></label><label>Minutes (0 = no timer) <input id="et" type="number" min="0" max="120" value="20"></label><button class="btn" id="es">Start exam</button></div><p>Answers stay hidden until you submit. Order is randomized.</p></div>${S.exams.length?`<div class="card"><b>Previous scores:</b> ${S.exams.slice(-8).map(x=>x+"%").join(", ")}</div>`:""}`;
- if(E.sub){const wrong=E.ids.filter((id,k)=>E.ans[k]!==Q[id][4]);const sc=E.ids.length-wrong.length,pc=Math.round(sc/E.ids.length*100);
-  const wt={};wrong.forEach(id=>wt[Q[id][0]]=(wt[Q[id][0]]||0)+1);
-  return `<h2>Exam results</h2><div class="card stat"><b>${pc}%</b><span>${sc} correct, ${wrong.length} incorrect of ${E.ids.length}</span></div><div class="card"><b>Weak topics:</b> ${Object.keys(wt).length?Object.entries(wt).map(([t,n])=>esc(topicName(t))+" ("+n+")").join("; "):"none"}</div>`+E.ids.map((id,k)=>{const q=Q[id],a=E.ans[k];return `<details class="s"><summary>${k+1}. ${a===q[4]?"✔":"✘"} ${esc(q[2])}</summary><div><p>Your answer: ${a===undefined?"not answered":"ABCD"[a]+". "+esc(q[3][a])}</p><p>Correct: ${"ABCD"[q[4]]}. ${esc(q[3][q[4]])}</p><div class="exp">${esc(q[5])}</div></div></details>`}).join("")+`<button class="btn" id="ex">New exam</button>`}
- const id=E.ids[E.i],q=Q[id];
- return `<h2>Exam in progress</h2><div class="row"><b>Question ${E.i+1} / ${E.ids.length}</b><span id="tm">${E.left!==null?fmt(E.left):""}</span></div><div class="card"><h3>${esc(q[2])}</h3>`+q[3].map((o,k)=>`<button class="opt ${E.ans[E.i]===k?"sel":""}" data-eo="${k}">${"ABCD"[k]}. ${esc(o)}</button>`).join("")+`<div class="row"><button class="btn alt" id="ep">Previous</button><button class="btn alt" id="en2">Next</button><button class="btn" id="esub">Submit exam</button></div><div class="row">${E.ids.map((_,k)=>`<button class="btn alt" data-ej="${k}" style="padding:.2rem .5rem;${E.ans[k]!==undefined?"font-weight:700;":""}${k===E.i?"outline:2px solid var(--acc)":""}">${k+1}</button>`).join("")}</div></div>`}
-const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
-function submitExam(){clearInterval(tmr);E.sub=true;E.ids.forEach((id,k)=>{S.ans[id]=E.ans[k]!==undefined?E.ans[k]:undefined;if(E.ans[k]===undefined){delete S.ans[id]}else if(E.ans[k]!==Q[id][4])S.wrong[id]=1;else delete S.wrong[id]});
- S.exams.push(Math.round(E.ids.filter((id,k)=>E.ans[k]===Q[id][4]).length/E.ids.length*100));save();render()}
-/* ---- Written ---- */
-function written(){return `<h2>Written questions</h2>`+W.map((w,i)=>`<details class="s"><summary>${w[0]} · Q${i+1}: ${esc(w[1])}</summary><div><p><b>Expected structure:</b> ${esc(w[2])}</p><details><summary>Reveal model answer</summary><div><p>${esc(w[3])}</p><p><b>Keywords:</b> ${esc(w[4])}</p><p><b>Marking points:</b> ${esc(w[5])}</p><p><b>Mistake that loses marks:</b> ${esc(w[6])}</p></div></details><div class="row"><label>Self-assessment <select data-w="${i}"><option value="">Not rated</option>${["Not understood","Partially understood","Fully understood"].map(o=>`<option ${S.wr[i]===o?"selected":""}>${o}</option>`).join("")}</select></label></div></div></details>`).join("")}
-function revision(){return `<h2>Revision sheet</h2><div class="card s"><h3>One-page sheet</h3><ol>${REV.map(r=>`<li>${esc(r)}</li>`).join("")}</ol></div><div class="card s"><h3>Night-before cheat sheet</h3>${Object.entries(NIGHT).map(([k,v])=>`<p><b>${k}</b></p><ul>${v.map(x=>`<li><label><input type="checkbox" data-ck="${esc(x)}" ${S.bm["ck"+x]?"checked":""}> ${esc(x)}</label></li>`).join("")}</ul>`).join("")}</div><div class="card"><h3>Final self-assessment</h3><ul><li>Can I define compiler, interpreter, lexer, parser, AST, environment?</li><li>Can I draw both trees for 5 + 3 * 2 and say which is correct?</li><li>Can I write the grammar layers and explain left associativity?</li><li>Can I trace parseExpr on a short input?</li><li>Can I list which errors are lexical, syntax and runtime?</li></ul></div>`}
-function progress(){const ans=Object.keys(S.ans).length,cor=Object.keys(S.ans).filter(i=>S.ans[i]===Q[i][4]).length;const bms=Object.keys(S.bm).filter(k=>S.bm[k]&&k[0]==="t");
- return `<h2>Study progress</h2><div class="card"><p>Topics completed: ${Object.keys(S.done).length}/${TOPICS.length}</p><div class="bar"><i style="width:${Object.keys(S.done).length/TOPICS.length*100}%"></i></div><p>MCQs answered: ${ans}/${Q.length}, correct: ${cor}</p><div class="bar"><i style="width:${ans/Q.length*100}%"></i></div><p>Incorrect questions: ${Object.keys(S.wrong).length}</p><p>Exam scores: ${S.exams.length?S.exams.join("%, ")+"%":"none yet"}</p><p>Written self-assessed: ${Object.values(S.wr).filter(Boolean).length}/${W.length}</p><p>Bookmarks: ${bms.length?bms.map(b=>`<a href="#${b}" data-bmgo="${b}">${esc(TOPICS[+b.slice(1)].t)}</a>`).join(", "):"none yet"}</p></div><button class="btn bad" id="rst">Reset all progress</button>`}
-/* ---- events ---- */
-function bind(){const A=$("#app");
- A.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
- A.querySelectorAll("[data-done]").forEach(c=>c.onchange=()=>{c.checked?S.done[c.dataset.done]=1:delete S.done[c.dataset.done];save()});
- A.querySelectorAll("[data-bm]").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const k=b.dataset.bm;S.bm[k]=!S.bm[k];save();b.textContent=S.bm[k]?"★":"☆"});
- A.querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault();const d=$("#t"+a.dataset.open);d.open=true;d.scrollIntoView()});
- A.querySelectorAll("[data-bmgo]").forEach(a=>a.onclick=e=>{e.preventDefault();go("explain");const d=$("#"+a.dataset.bmgo);if(d){d.open=true;d.scrollIntoView()}});
- A.querySelectorAll("[data-w]").forEach(s=>s.onchange=()=>{S.wr[s.dataset.w]=s.value;save()});
- A.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{S.bm["ck"+c.dataset.ck]=c.checked;save()});
- if(cur==="practice"){
-  $("#ft").onchange=e=>{P.topic=e.target.value;P.i=0;P.fresh=true;render()};$("#fd").onchange=e=>{P.diff=e.target.value;P.i=0;P.fresh=true;render()};
-  $("#rw").onclick=()=>{const w=Object.keys(S.wrong).map(Number);if(!w.length){alert("No incorrect questions to retry.");return}P.pool=w;P.i=0;render()};
-  A.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const id=P.pool[P.i],k=+b.dataset.o;S.ans[id]=k;k===Q[id][4]?delete S.wrong[id]:S.wrong[id]=1;save();render()});
-  const rs=$("#rs");if(rs)rs.onclick=()=>{delete S.ans[P.pool[P.i]];save();render()};
-  const n=$("#nx");if(n){n.onclick=()=>{P.i=(P.i+1)%P.pool.length;render()};$("#pv").onclick=()=>{P.i=(P.i-1+P.pool.length)%P.pool.length;render()}}}
- if(cur==="exam"){
-  const es=$("#es");if(es)es.onclick=()=>{const n=Math.max(5,Math.min(Q.length,+$("#en").value||20)),m=Math.max(0,+$("#et").value||0);
-   const ids=Q.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,n);E={ids,ans:[],i:0,sub:false,left:m?m*60:null};clearInterval(tmr);
-   if(m)tmr=setInterval(()=>{E.left--;const t=$("#tm");if(t)t.textContent=fmt(E.left);if(E.left<=0){submitExam()}},1000);render()};
-  const ex=$("#ex");if(ex)ex.onclick=()=>{E=null;render()};
-  A.querySelectorAll("[data-eo]").forEach(b=>b.onclick=()=>{E.ans[E.i]=+b.dataset.eo;render()});
-  A.querySelectorAll("[data-ej]").forEach(b=>b.onclick=()=>{E.i=+b.dataset.ej;render()});
-  const ep=$("#ep");if(ep){ep.onclick=()=>{E.i=Math.max(0,E.i-1);render()};$("#en2").onclick=()=>{E.i=Math.min(E.ids.length-1,E.i+1);render()};
-   $("#esub").onclick=()=>{const un=E.ids.length-E.ans.filter(x=>x!==undefined).length;if(confirm(un?`${un} question(s) unanswered. Submit anyway?`:"Submit your exam?"))submitExam()}}}
- const r=$("#rst");if(r)r.onclick=()=>{if(confirm("Reset all progress, answers, scores and bookmarks? This cannot be undone.")){S={done:{},ans:{},wrong:{},exams:[],bm:{},wr:{},theme:S.theme};save();P={pool:[],i:0,topic:"all",diff:"all"};render()}};
+function score(){
+  var a=items.filter(function(i){return i.chosen!==null}),ok=a.filter(function(i){return i.chosen===i.m.c});
+  $('#sAns').textContent='Answered '+a.length+' / '+MCQ.length;$('#sOk').textContent='Correct '+ok.length;
+  $('#sAcc').textContent='Accuracy '+(a.length?Math.round(ok.length/a.length*100)+'%':'–');
+  $('#sBar').style.width=(a.length/MCQ.length*100)+'%';
+  var dn=$('#mDone');
+  if(a.length===MCQ.length){var p=Math.round(ok.length/MCQ.length*100);dn.hidden=false;
+    $('#mDoneTxt').textContent='النتيجة '+ok.length+' / '+MCQ.length+' ('+p+'%). '+(p>=90?'ممتاز. ركّز بس على الأسئلة Tricky اللي غلطت فيها.':p>=70?'كويس. راجع الأسئلة الغلط من Memory ← Traps وجرّب تاني بعد يوم.':'محتاج مراجعة. ارجع للـ Explanation و Memory وبعدين جرّب Reset.')}
+  else dn.hidden=true;
 }
-function applySearch(){const A=$("#app");A.querySelectorAll("mark").forEach(m=>m.replaceWith(document.createTextNode(m.textContent)));
- A.querySelectorAll("details.s").forEach(d=>{d.hidden=false});if(!filter)return;
- const f=filter.toLowerCase();A.querySelectorAll("details.s").forEach(d=>{const hit=d.textContent.toLowerCase().includes(f);d.hidden=!hit;if(hit)d.open=true});
- if(cur!=="explain"&&cur!=="summary"&&cur!=="written"&&!A.querySelector("details.s:not([hidden])"))return}
-$("#q").oninput=e=>{filter=e.target.value.trim();if(filter&&!["explain","summary","written","revision","memory"].includes(cur)){cur="explain";render()}else applySearch()};
-document.addEventListener("keydown",e=>{if(e.target.matches("input,select,textarea"))return;if(cur==="practice"){if(e.key==="ArrowRight"&&$("#nx"))$("#nx").click();if(e.key==="ArrowLeft"&&$("#pv"))$("#pv").click()}});
-render();
-</script></body></html>
+$('#mList').addEventListener('click',function(e){
+  var c=e.target.closest('.q');if(!c)return;var it=byIndex(+c.dataset.i);if(!it)return;
+  var o=e.target.closest('.opt'),b=e.target.closest('[data-act]');
+  if(o&&it.chosen===null&&!it.rev){it.chosen=it.opts[+o.dataset.k];it.exOpen=true;it.still=true;c.replaceWith(card(it));score()}
+  else if(b){if(b.dataset.act==='rev'){it.rev=true;it.exOpen=true}else{it.exOpen=!it.exOpen}it.still=true;c.replaceWith(card(it))}
+});
+$$('.ctrls [data-lv]').forEach(function(b){b.addEventListener('click',function(){filter=b.dataset.lv;$$('.ctrls [data-lv]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});render()})});
+$('#mShuf').addEventListener('click',function(){items=shuf(items);items.forEach(function(it){if(it.chosen===null&&!it.rev)it.opts=shuf(it.opts)});render()});
+$('#mReveal').addEventListener('click',function(){revealAll=!revealAll;this.setAttribute('aria-pressed',revealAll?'true':'false');this.textContent=revealAll?'Hide all answers':'Show all answers';render()});
+$('#mReset').addEventListener('click',function(){items=mk();revealAll=false;var r=$('#mReveal');r.setAttribute('aria-pressed','false');r.textContent='Show all answers';score();render()});
+$('#sAns').textContent='Answered 0 / '+MCQ.length;
+render();score();
+
+/* ---------- flashcards ---------- */
+var FC=[["Compiler vs interpreter", "Compiler: source → target code (machine code/bytecode/IL). Interpreter: evaluates the program or its IR."], ["How does F# execute?", "F# → CIL → .NET JIT → native code."], ["Language processing pipeline", "Source → Lexer → Tokens → Parser → AST → Semantic checks → Evaluator → Result"], ["Lexer vs parser", "Lexer recognizes individual elements; parser validates their arrangement."], ["Semantic analysis", "Checks meaning, scope and types. MiniPL does some during evaluation."], ["MiniPL features", "32-bit ints, unary negation, parentheses, global variables, variable references, expression + print statements, semicolons terminate."], ["MiniPL future extensions", "Functions, loops, strings, static typing."], ["Lexer rules", "Keywords let, print. Identifiers: letter/_ first. Integers: ASCII digits. Whitespace ignored. Unknown char: lexical error."], ["Token type cases", "TInt, TIdentifier, TLet, TPrint, TPlus, TMinus, TMultiply, TDivide, TEquals, TLParen, TRParen, TSemicolon, TEOF"], ["Lexer complexity", "O(n) time, O(n) worst-case space. Out-of-range ints → conversion error."], ["Lexical error message", "Unexpected 'c' at i"], ["What is syntax?", "Valid token arrangements. 5 + * 3 has valid tokens but invalid syntax."], ["Context-free grammar", "G = (V, Σ, P, S): nonterminals, terminals, production rules, start symbol. BNF writes the productions."], ["Ambiguous grammar", "More than one parse tree for the same input."], ["5 + 3 * 2 correct grouping", "5 + (3 * 2) = 11, not (5 + 3) * 2 = 16."], ["Precedence order", "Parentheses → unary negation → * / → + −"], ["Associativity", "Binary operators associate left: 10 − 3 − 2 = 5; 20 / 5 / 2 = 2."], ["EBNF rules", "program, statement, expression, term, unary, primary"], ["expression and term rules", "expression ::= term { (\"+\"|\"-\") term } · term ::= unary { (\"*\"|\"/\") unary }"], ["unary and primary rules", "unary ::= \"-\" unary | primary · primary ::= integer | identifier | \"(\" expression \")\""], ["What is an AST?", "Essential structure of a program without punctuation, modeled by discriminated unions."], ["Expr cases", "Number, Variable, Negate, Add, Subtract, Multiply, Divide"], ["Statement cases", "Let of string * Expr · Print of Expr · Expression of Expr"], ["Recursive descent idea", "Each grammar rule is a function returning (AST node, remaining tokens)."], ["Parser call chain", "parseExpr → parseTerm → parseUnary → parsePrimary (parentheses go back to parseExpr)."], ["Parse errors", "Expected ')' · Expected expression · Expected ';'"], ["parseProgram", "Loop until the rest is [TEOF], collecting statements, then List.rev."], ["Environment type", "Env = Map<string,int>. Map.add returns a new map."], ["Runtime errors", "Undefined variable: name · Division by zero"], ["execute: three cases", "Let → Map.add (new env). Print → printfn \"%d\", same env. Expression → evaluate |> ignore, same env."], ["run", "source |> tokenize |> parseProgram |> List.fold execute Map.empty"], ["Expected results", "11 · 16 · 5 · 2 · 4 · error · error"], ["Limitations of the teaching implementation", "Exceptions, no source spans, no checked arithmetic overflow behaviour; production needs richer diagnostics and resource limits."], ["Lab plan", "Lexer 25 min, AST + parser 40, evaluator + environment 30, tests + extensions 25."], ["Modulo extension", "New token TModulo, lexer '%', AST Modulo, case in parseTerm, evaluate with zero check; same precedence as * and /."]];
+var fi=0,hard={},onlyHard=false,fcOrder=FC.map(function(_,i){return i});
+function fcList(){return onlyHard?fcOrder.filter(function(i){return hard[i]}):fcOrder}
+function fcRender(){
+  var L=fcList();var el=$('#fc');el.classList.remove('flip');
+  if(!L.length){$('#fcQ').textContent='No Hard cards yet. Mark some as Hard first.';$('#fcA').textContent='';$('#fcCount').textContent='0 / 0';return}
+  if(fi>=L.length)fi=0;var k=L[fi];
+  $('#fcQ').textContent=FC[k][0];$('#fcA').textContent=FC[k][1];
+  $('#fcCount').textContent=(fi+1)+' / '+L.length+'  ·  Hard: '+Object.keys(hard).filter(function(x){return hard[x]}).length;
+  var hb=$('#fcHard');hb.setAttribute('aria-pressed',hard[k]?'true':'false');hb.textContent=hard[k]?'Marked Hard':'Mark Hard';
+}
+function flip(){$('#fc').classList.toggle('flip')}
+$('#fc').addEventListener('click',flip);
+$('#fc').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}});
+$('#fcNext').addEventListener('click',function(){fi=(fi+1)%Math.max(1,fcList().length);fcRender()});
+$('#fcPrev').addEventListener('click',function(){var n=Math.max(1,fcList().length);fi=(fi-1+n)%n;fcRender()});
+$('#fcShuf').addEventListener('click',function(){fcOrder=shuf(fcOrder);fi=0;fcRender()});
+$('#fcHard').addEventListener('click',function(){var L=fcList();if(!L.length)return;var k=L[fi];hard[k]=!hard[k];fcRender();$('#fc').classList.remove('flip')});
+$('#fcFilter').addEventListener('click',function(){onlyHard=!onlyHard;this.setAttribute('aria-pressed',onlyHard?'true':'false');this.textContent=onlyHard?'Show all cards':'Show only Hard';fi=0;fcRender()});
+fcRender();
+
+/* ---------- checklist ---------- */
+var CK=["I can contrast a compiler with an interpreter and explain F# → CIL → JIT", "I can list the pipeline stages and what each does", "I can list the MiniPL features and the token cases", "I can write the EBNF grammar and explain precedence and left associativity", "I can draw the AST of an expression such as (2 + 3) * 4 - 1", "I can explain recursive descent and trace parseExpr", "I can explain the immutable environment, execute and run", "I can classify an error as lexical, syntax or runtime"];
+var ckState={};try{ckState=JSON.parse(localStorage.getItem('pl5-ck')||'{}')}catch(e){}
+var cl=$('#ckList');cl.innerHTML=CK.map(function(t,i){return '<label class="ck"><input type="checkbox" data-i="'+i+'"'+(ckState[i]?' checked':'')+'><span>'+t+'</span></label>'}).join('');
+cl.addEventListener('change',function(e){var i=e.target.dataset.i;ckState[i]=e.target.checked;try{localStorage.setItem('pl5-ck',JSON.stringify(ckState))}catch(x){}});
+
+/* ---------- go ---------- */
+show(current());
+})();
+</script>
+
+</body>
+</html>
